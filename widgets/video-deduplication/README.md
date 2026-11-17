@@ -33,6 +33,57 @@ Swing 窗口创建。
 用户解压整个 ZIP 后双击 `VideoDedup/VideoDedup.exe`，不需要安装 Java、FFmpeg 或 SQLite；必须保留旁边的 app、runtime 等目录。
 数据库仍放在用户目录，免安装版不意味着数据库跟随程序移动。应用未签名，目前仅制作 Windows x64 版本，不生成安装程序。
 
+## macOS 免安装版
+
+需要 macOS 本机图形桌面、Maven，以及包含 `java`、`javac`、`jar`、`jlink`、`jpackage` 的完整 JDK 17+。
+Apple Silicon 必须使用 ARM64 JDK 和 `macosx-arm64` 原生依赖；Intel 必须使用 x64 JDK 和
+`macosx-x86_64` 原生依赖。脚本检测本机硬件与 JDK 架构，不交叉构建，不生成 Universal 通用版。
+
+```shell
+bash scripts/package-macos.sh --jdk-home /Library/Java/JavaVirtualMachines/jdk-17.jdk/Contents/Home
+# 可选 Maven settings（例如配置镜像或可写的 localRepository）
+bash scripts/package-macos.sh --jdk-home /path/to/jdk/Contents/Home --maven-settings /path/to/settings.xml
+```
+
+未指定 JDK 时优先使用 `JAVA_HOME`，否则通过 `java_home -v 17` 查找。
+JavaCV/JavaCPP 保持 1.5.14，FFmpeg 保持 8.1.2-1.5.14，不升级依赖；仅切换平台 classifier。
+macOS 的 jpackage 要求应用版本首段大于 0，因此包内应用版本将项目主版本加 1：
+例如项目 `0.1.0-SNAPSHOT` 对应 `app-version=1.1.0`，项目 `1.0.0` 对应 `2.0.0`。
+项目版本和 ZIP 文件名仍保留原值，例如 `VideoDedup-0.1.0-macos-arm64.zip`。
+每次使用 `target/portable-macos-*` 下独立的 Maven 编译、运行依赖及验证目录，保留诊断文件。
+`portable.build.directory` 默认仍为 `target`，Windows 打包及普通 Maven 构建行为保持不变。
+
+脚本先运行 Maven verify（含项目测试），再收集 runtime 依赖（排除 JUnit 等测试依赖），使用
+`jpackage --type app-image` 构建包含 Java 的 `VideoDedup.app`。
+模块包含 Swing/AWT、JDBC 所在的 `java.se`、JavaCPP 所需 `jdk.unsupported`、字符集与加密模块；
+另包含实际应用窗口检查所需的 `java.instrument`，测试 agent 本身不随应用分发。
+Swing 菜单使用 `apple.laf.useScreenMenuBar`，应用名称使用 `apple.awt.application.name`。
+
+验证包含：包内 Java 执行 PortableSmokeCheck（FFmpeg 视频生成与信息读取、SQLite 写入并查询、
+大小/名称/时长三条匹配规则）；LaunchServices 实际启动 .app，检查主窗口显示并点击配置按钮检查配置窗口。
+所有测试数据库、JavaCPP 缓存和临时文件均使用隔离目录，不访问用户已有数据库。
+验证期间清除 JAVA_HOME 和 Java 注入变量，PATH 只包含系统目录；窗口测试仅注入测试 agent 和隔离路径。
+通过 `ditto` 保存应用结构、权限和符号链接，解压到带中文和空格的路径后重新运行原生库及真实应用窗口检查。
+全部检查通过才发布 ZIP 和 SHA-256 文件：
+
+- Apple Silicon：`dist/VideoDedup-0.1.0-macos-arm64.zip`
+- Intel：`dist/VideoDedup-0.1.0-macos-x86_64.zip`
+- 校验文件为 ZIP 同名加 `.sha256`，可在 dist 下执行 `shasum -a 256 -c 文件名.zip.sha256`。
+
+ZIP 内含 `VideoDedup.app` 与 `README-macos.txt`。解压后双击 .app，无需安装 Java、FFmpeg 或 SQLite。
+数据库仍为 `${user.home}/.video-deduplication/videos.db`。
+未提供 Developer ID 证书，不进行正式签名和 Apple 公证；jpackage 可能执行本地 ad-hoc 签名，
+这不保证他人下载后直接通过 Gatekeeper。请核对可信来源与校验值，按 macOS 自身安全提示处理，
+不要关闭系统安全机制或修改全局安全设置。
+
+本次环境检查：macOS 27.0（26A428）、Apple Silicon arm64、Oracle ARM64 JDK 17.0.18、Maven 3.9.16。
+**尚无通过完整应用打包验证的 macOS 版本**：当前执行环境禁止写默认 Maven 仓库，
+改为项目内可写仓库后，Maven Central 域名解析失败；本机缓存也缺少目标 macOS ARM64 原生 JAR 和打包插件。
+因此本次未生成可分发 ZIP，包内 Java、真实 .app 窗口、中文路径与最终解压启动验证均未执行；
+Intel、其他 macOS 版本、异机下载后的 Gatekeeper 行为亦未验证。
+补充检查通过了脚本语法、JDK 17 源码编译；直接运行现有 JUnit 共 28 项，27 项通过，
+1 项因缺少 FFmpeg 原生库失败。这不替代 Maven verify 或打包验证。
+
 ## 当前基础
 
 - Swing 主窗口：目录选择、时长容差、文件名相似度阈值、扩展名编辑、配置校验和结果表格。

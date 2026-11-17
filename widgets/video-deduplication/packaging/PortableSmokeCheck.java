@@ -33,7 +33,8 @@ public final class PortableSmokeCheck {
         }
         SqliteDatabase database = new SqliteDatabase(workspace.resolve("验证.db"));
         database.initialize();
-        VideoScanner scanner = new VideoScanner(new VideoRepository(database), new JavaCvDurationReader());
+        VideoRepository repository = new VideoRepository(database);
+        VideoScanner scanner = new VideoScanner(repository, new JavaCvDurationReader());
         VideoRecord video = scanner.scanFile(sample);
         if (video.durationStatus() != VideoRecord.Status.SUCCESS || !"mpeg4".equals(video.videoCodec())
             || video.width() != 64 || video.height() != 48 || video.durationMicros() != 2_000_000L) {
@@ -43,6 +44,10 @@ public final class PortableSmokeCheck {
         Files.createDirectories(copy.getParent());
         Files.copy(sample, copy, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         VideoRecord duplicate = scanner.scanFile(copy);
+        try (java.sql.Connection connection = database.connect(); java.sql.Statement statement = connection.createStatement();
+             java.sql.ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM videos WHERE duration_status='SUCCESS' AND video_codec='mpeg4'")) {
+            if (!rows.next() || rows.getInt(1) != 2) throw new AssertionError("Packaged SQLite persistence failed");
+        }
         DuplicateMatcher.Result groups = new DuplicateMatcher().findGroups(java.util.List.of(video, duplicate),
             ScanOptions.defaults(), () -> false);
         if (groups.groups().size() != 1 || groups.groups().get(0).matches().get(0).reasons().size() != 3) {

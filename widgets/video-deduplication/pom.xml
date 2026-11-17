@@ -11,6 +11,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <javacv.version>1.5.14</javacv.version>
         <javacpp.platform>windows-x86_64</javacpp.platform>
+        <portable.build.directory>${project.basedir}/target</portable.build.directory>
         <portable.dependencies.directory>${project.build.directory}/portable-dependencies
         </portable.dependencies.directory>
     </properties>
@@ -56,6 +57,7 @@
         </dependency>
     </dependencies>
     <build>
+        <directory>${portable.build.directory}</directory>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
