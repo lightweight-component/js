@@ -1,7 +1,7 @@
 package com.videodedup.ui;
 
 import com.videodedup.config.ScanOptions;
-import com.videodedup.matching.FileNameMatcher;
+import com.videodedup.matching.DuplicateMatcher;
 import com.videodedup.media.JavaCvDurationReader;
 import com.videodedup.media.VideoDurationReader;
 import com.videodedup.persistence.VideoRecord;
@@ -22,7 +22,9 @@ public final class MainFrame extends JFrame {
     private DefaultTableModel model;
     private final JTextField directory = new JTextField(38);
     private ScanOptions scanOptions = ScanOptions.defaults();
-    private final JLabel status = new JLabel("选择目录后开始扫描；所有视频记录将保存至数据库。疑似分组尚未接入。");
+    private final DuplicateResultsPanel duplicateResults = new DuplicateResultsPanel();
+    private final JTabbedPane resultTabs = new JTabbedPane();
+    private final JLabel status = new JLabel("选择目录开始扫描；完成后自动匹配大小、名称和时长，在疑似重复页查看。");
 
     public MainFrame() {
         this(new JavaCvDurationReader());
@@ -120,7 +122,9 @@ public final class MainFrame extends JFrame {
         filters.add(visibleCount);
         results.add(filters, BorderLayout.NORTH);
         results.add(new JScrollPane(table), BorderLayout.CENTER);
-        content.add(results, BorderLayout.CENTER);
+        resultTabs.addTab("扫描视频", results);
+        resultTabs.addTab("疑似重复", duplicateResults);
+        content.add(resultTabs, BorderLayout.CENTER);
         content.add(status, BorderLayout.SOUTH);
     }
 
@@ -203,7 +207,7 @@ public final class MainFrame extends JFrame {
         ActionListener stop = event -> {
             stopped.set(true);
             cancel.setEnabled(false);
-            status.setText("正在停止；等待当前文件读取结束，已保存记录将保留。");
+            status.setText("正在停止；等待当前操作结束，已保存记录和已完成匹配将保留。");
         };
 
         cancel.addActionListener(stop);
@@ -211,20 +215,33 @@ public final class MainFrame extends JFrame {
         probe.setEnabled(false);
         cancel.setEnabled(true);
         model.setRowCount(0);
+        duplicateResults.reset();
+        resultTabs.setTitleAt(1, "疑似重复");
+        resultTabs.setSelectedIndex(0);
         status.setText("正在扫描：" + root);
 
-        new SwingWorker<Void, VideoRecord>() {
+        new SwingWorker<DuplicateMatcher.Result, VideoRecord>() {
             private int warnings;
             private String lastWarning;
+            private volatile boolean matching;
 
             @Override
-            protected Void doInBackground() throws Exception {
-                scanner.scan(root, options, stopped::get, video -> publish(video), warning -> {
+            protected DuplicateMatcher.Result doInBackground() throws Exception {
+                java.util.List<VideoRecord> scanned = new java.util.ArrayList<>();
+                scanner.scan(root, options, stopped::get, video -> {
+                    scanned.add(video);
+                    publish(video);
+                }, warning -> {
                     warnings++;
                     lastWarning = warning;
                     System.err.println(warning);
                 });
-                return null;
+                if (stopped.get()) return new DuplicateMatcher.Result(java.util.List.of(), 0, false);
+                matching = true;
+                SwingUtilities.invokeLater(() -> {
+                    if (!stopped.get()) status.setText("扫描完成，正在匹配疑似重复，可点击停止扫描取消匹配…");
+                });
+                return new DuplicateMatcher().findGroups(scanned, options, stopped::get);
             }
 
             @Override
@@ -245,7 +262,7 @@ public final class MainFrame extends JFrame {
                         }, video.errorMessage()});
                 }
 
-                if (!stopped.get())
+                if (!stopped.get() && !matching)
                     status.setText("已保存 " + model.getRowCount() + " 个视频记录");
             }
 
@@ -257,9 +274,13 @@ public final class MainFrame extends JFrame {
                 cancel.removeActionListener(stop);
 
                 try {
-                    get();
+                    DuplicateMatcher.Result duplicates = get();
+                    duplicateResults.showResult(duplicates);
+                    resultTabs.setTitleAt(1, "疑似重复（" + duplicates.groups().size() + " 组）");
+                    if (!duplicates.groups().isEmpty()) resultTabs.setSelectedIndex(1);
                     status.setText((stopped.get() ? "已停止" : "扫描完成") + "，已保存 "
-                        + model.getRowCount() + " 个视频记录；目录警告 " + warnings + " 项。"
+                        + model.getRowCount() + " 个视频记录；疑似重复 " + duplicates.groups().size()
+                        + " 组" + (duplicates.complete() ? "" : "（匹配未完成）") + "；目录警告 " + warnings + " 项。"
                         + (lastWarning == null ? "" : " 最近警告：" + lastWarning));
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();

@@ -2,12 +2,15 @@ package com.videodedup.ui;
 
 import com.videodedup.config.ScanOptions;
 import com.videodedup.matching.FileNameMatcher;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.Optional;
 
-/** 配置草稿仅在点击应用并验证成功后提交。 */
+/**
+ * 配置草稿仅在点击应用并验证成功后提交。
+ */
 public final class ConfigurationDialog extends JDialog {
     private final JSpinner tolerance = new JSpinner(new SpinnerNumberModel(3, 0, Integer.MAX_VALUE, 1));
     private final JSpinner nameThreshold = new JSpinner(new SpinnerNumberModel(
@@ -102,6 +105,7 @@ public final class ConfigurationDialog extends JDialog {
             JOptionPane.showMessageDialog(this, exception.getMessage(), "配置无效", JOptionPane.WARNING_MESSAGE);
         }
     }
+
     private void validateOptions() {
         try {
             tolerance.commitEdit();
