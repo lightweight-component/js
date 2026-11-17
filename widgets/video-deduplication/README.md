@@ -14,7 +14,21 @@ mvn exec:java
 默认原生依赖平台为 Windows x86-64。其他平台构建时覆盖，例如 `mvn -Djavacpp.platform=linux-x86_64 clean verify`。
 首次构建会下载 FFmpeg 原生库，无需另外安装 ffmpeg.exe。
 仅引入 JavaCV 与 FFmpeg 所需依赖，不引入完整的 OpenCV 等原生组件。
-`mvn package` 生成的是普通工程 JAR，当前使用 Maven 启动，尚未制作独立安装包。
+`mvn package` 生成普通工程 JAR；Windows 免安装版使用下方脚本制作。
+
+## Windows 免安装版
+
+在 Windows x64 上使用完整的 x64 JDK 17+（包含 jpackage、jlink、javac）及 Maven：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1
+```
+
+可通过 `-JdkHome` 选择打包 JDK，通过 `-MavenSettings` 指定 Maven 配置文件。使用本机安装的 JDK 制作运行环境；更新打包 JDK 后重新运行即可更新附带 Java。
+脚本运行测试、收集运行依赖，使用 jpackage app-image 生成带 Java 的应用目录，并通过包内 Java 验证 FFmpeg 视频读写、SQLite 入库和 Swing 窗口创建。
+产物为 `dist/VideoDedup-0.1.0-windows-x64.zip` 和 SHA-256 文件，重复打包会替换该版本 ZIP，工作目录保留在 `target/portable-*`。
+用户解压整个 ZIP 后双击 `VideoDedup/VideoDedup.exe`，不需要安装 Java、FFmpeg 或 SQLite；必须保留旁边的 app、runtime 等目录。
+数据库仍放在用户目录，免安装版不意味着数据库跟随程序移动。应用未签名，目前仅制作 Windows x64 版本，不生成安装程序。
 
 ## 当前基础
 
