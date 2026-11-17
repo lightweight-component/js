@@ -8,9 +8,7 @@ import java.sql.*;
 /**
  * 短生命周期连接；不在线程间共享 JDBC Connection。
  */
-public final class SqliteDatabase {
-    private final Path path;
-
+public record SqliteDatabase(Path path) {
     public SqliteDatabase(Path path) {
         this.path = path.toAbsolutePath().normalize();
     }
@@ -21,10 +19,6 @@ public final class SqliteDatabase {
         return new SqliteDatabase(override == null || override.isBlank()
             ? Path.of(System.getProperty("user.home"), ".video-deduplication", "videos.db")
             : Path.of(override));
-    }
-
-    public Path path() {
-        return path;
     }
 
     public Connection connect() throws SQLException {

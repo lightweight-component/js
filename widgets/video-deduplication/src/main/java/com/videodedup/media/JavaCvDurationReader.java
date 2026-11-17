@@ -17,6 +17,7 @@ public final class JavaCvDurationReader implements VideoDurationReader {
     }
 
     @Override
+    @SuppressWarnings("resource")
     public VideoMetadata readMetadata(Path path) throws IOException {
         try (FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(path.toFile())) {
             grabber.start();

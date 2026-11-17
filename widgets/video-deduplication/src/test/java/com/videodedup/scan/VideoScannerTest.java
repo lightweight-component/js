@@ -4,6 +4,7 @@ import com.videodedup.config.ScanOptions;
 import com.videodedup.persistence.SqliteDatabase;
 import com.videodedup.persistence.VideoRecord;
 import com.videodedup.persistence.VideoRepository;
+import org.junit.Assert;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -42,12 +43,12 @@ public class VideoScannerTest {
             if (name.startsWith("broken")) throw new IOException("bad media");
             return name.startsWith("unknown") ? Optional.empty() : Optional.of(Duration.ofSeconds(12));
         });
-        scanner.scan(root, ScanOptions.defaults(), () -> false, records::add, warning -> fail(warning));
+        scanner.scan(root, ScanOptions.defaults(), () -> false, records::add, Assert::fail);
         assertEquals(3, records.size());
         assertEquals(1, records.stream().filter(record -> record.durationStatus() == VideoRecord.Status.FAILED).count());
         assertEquals(1, records.stream().filter(record -> record.durationStatus() == VideoRecord.Status.UNKNOWN).count());
         scanner.scan(root, ScanOptions.defaults(), () -> false, record -> {
-        }, warning -> fail(warning));
+        }, Assert::fail);
         SqliteDatabase reopened = new SqliteDatabase(db.path());
         reopened.initialize();
         try (Connection connection = reopened.connect(); Statement statement = connection.createStatement()) {
@@ -86,13 +87,14 @@ public class VideoScannerTest {
         scanner.scan(root, ScanOptions.defaults(), stop::get, record -> {
             records.add(record);
             stop.set(true);
-        }, warning -> fail(warning));
+        }, Assert::fail);
         assertEquals(1, records.size());
     }
 
     @Test
     public void upgradesVersionOneWithoutLosingCache() throws Exception {
         SqliteDatabase db = new SqliteDatabase(temporary.getRoot().toPath().resolve("old.db"));
+
         try (Connection connection = db.connect(); Statement statement = connection.createStatement()) {
             statement.execute("CREATE TABLE video_duration_cache(path TEXT PRIMARY KEY, size_bytes INTEGER, modified_time TEXT, duration_micros INTEGER)");
             statement.execute("INSERT INTO video_duration_cache VALUES ('old.mp4', 3, 'time', 12000000)");

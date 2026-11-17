@@ -6,6 +6,7 @@ import com.videodedup.persistence.SqliteDatabase;
 import com.videodedup.persistence.VideoRecord;
 import com.videodedup.persistence.VideoRepository;
 import com.videodedup.scan.VideoScanner;
+import org.junit.Assert;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -119,7 +120,7 @@ public class DuplicateMatcherTest {
             return Optional.of(Duration.ofSeconds(path.toString().endsWith(".mov") ? 100 : 10));
         });
         List<VideoRecord> records = new ArrayList<>();
-        scanner.scan(root, strictNames, () -> false, records::add, warning -> fail(warning));
+        scanner.scan(root, strictNames, () -> false, records::add, Assert::fail);
         DuplicateMatcher.Result result = matcher.findGroups(records, strictNames, () -> false);
         assertEquals(3, records.size());
         assertEquals(1, result.groups().size());

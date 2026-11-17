@@ -48,7 +48,7 @@ public final class VideoScanner {
                      Consumer<VideoRecord> onVideo, Consumer<String> onWarning) throws IOException {
         if (!Files.isDirectory(root)) throw new IOException("扫描目录不存在或无法访问：" + root);
         // 不跟随符号链接，避免递归循环和扫描到目录外。
-        Files.walkFileTree(root, new SimpleFileVisitor<Path>() {
+        Files.walkFileTree(root, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
                 return cancelled.getAsBoolean() ? FileVisitResult.TERMINATE : FileVisitResult.CONTINUE;
@@ -93,6 +93,7 @@ public final class VideoScanner {
             VideoMetadata metadata = cached.isPresent() ? cached.get() : reader.readMetadata(file);
             // 再确认文件未在读取期间被替换，避免保存过期的时长。
             BasicFileAttributes after = Files.readAttributes(file, BasicFileAttributes.class);
+            assert attributes != null;
             if (attributes.size() != after.size() || !attributes.lastModifiedTime().equals(after.lastModifiedTime())) {
                 throw new IOException("读取期间文件发生变化，请重新扫描");
             }

@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class MainFrame extends JFrame {
     private final VideoDurationReader durationReader;
     private final VideoScanner scanner;
-    private DefaultTableModel model;
+    private final DefaultTableModel model;
     private final JTextField directory = new JTextField(38);
     private ScanOptions scanOptions = ScanOptions.defaults();
     private final DuplicateResultsPanel duplicateResults = new DuplicateResultsPanel();
@@ -96,14 +96,12 @@ public final class MainFrame extends JFrame {
         table.setRowSorter(sorter);
         JCheckBox highBitrateOnly = new JCheckBox("只显示疑似高码率视频");
         highBitrateOnly.setToolTipText("只筛选当前列表；未超过阈值和无法判断的记录将隐藏，扫描和入库不受影响。");
-        highBitrateOnly.addActionListener(event -> {
-            sorter.setRowFilter(highBitrateOnly.isSelected() ? new RowFilter<DefaultTableModel, Integer>() {
-                @Override
-                public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> entry) {
-                    return "疑似高码率".equals(entry.getValue(10));
-                }
-            } : null);
-        });
+        highBitrateOnly.addActionListener(event -> sorter.setRowFilter(highBitrateOnly.isSelected() ? new RowFilter<>() {
+            @Override
+            public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> entry) {
+                return "疑似高码率".equals(entry.getValue(10));
+            }
+        } : null));
         JLabel visibleCount = new JLabel();
         Runnable updateCount = () -> visibleCount.setText("显示 " + table.getRowCount() + " / "
             + model.getRowCount() + " 个视频");
@@ -173,10 +171,8 @@ public final class MainFrame extends JFrame {
 
                 try {
                     java.util.Optional<java.time.Duration> duration = get();
-                    status.setText(duration.isPresent()
-                        ? String.format(java.util.Locale.ROOT, "时长：%.6f 秒；%s（有效结果自动缓存）",
-                        duration.get().toSeconds() + duration.get().getNano() / 1_000_000_000.0, path)
-                        : "时长未知：" + path);
+                    status.setText(duration.map(value -> String.format(java.util.Locale.ROOT, "时长：%.6f 秒；%s（有效结果自动缓存）",
+                        value.toSeconds() + value.getNano() / 1_000_000_000.0, path)).orElseGet(() -> "时长未知：" + path));
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     status.setText("读取已中断");
