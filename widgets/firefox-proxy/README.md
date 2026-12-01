@@ -13,6 +13,8 @@ Firefox WebExtension：在直连、SOCKS5、HTTP 与 HTTPS Proxy 之间快速切
 
 ## 测试
 
+在本目录运行 `node --test tests/background.test.cjs`，可验证后台恢复不会覆盖首次选择、快速切换不会乱序，以及切换失败后仍可再次选择。
+
 - **直连**：在弹窗选择“直连”，工具栏角标显示 `D`。扩展写入 `{ proxyType: "none" }`。
 - **SOCKS5**：先在本机启动 SOCKS5 服务，再选择对应配置；角标为 `S`。DNS 选项启用时会写入 `proxyDNS: true` 与 `socksVersion: 5`，让 Firefox 把名称交给 SOCKS5 代理解析。
 - **HTTP**：先在本机启动 HTTP 代理，再选择对应配置；角标为 `H`。扩展会为 `http` 和 `ssl` 使用同一地址，因此 HTTPS 通过 HTTP CONNECT 隧道。
