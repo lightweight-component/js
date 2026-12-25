@@ -6,7 +6,8 @@
     {
       "kind": "doc",
       "id": "start",
-      "title": "start.md"
+      "title": "start.md",
+      "isHidden": false
     },
     {
       "kind": "folder",
@@ -16,9 +17,22 @@
         {
           "kind": "doc",
           "id": "aj-configurable-widget/简介",
-          "title": "简介.md"
+          "title": "简介.md",
+          "isHidden": false
+        },
+        {
+          "kind": "doc",
+          "id": "aj-configurable-widget/AI软文",
+          "title": "AI软文.md",
+          "isHidden": true
         }
       ]
+    },
+    {
+      "kind": "folder",
+      "id": "aj-iam",
+      "title": "aj-iam",
+      "children": []
     }
   ]
 }

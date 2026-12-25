@@ -35,13 +35,38 @@ function usePreview(id, source, report) {
 }
 
 function setup() {
+  const optionsOpen = ref(false)
+  const convertToWebp = ref(true)
+  const optionsPending = ref(false)
+  const optionsError = ref('')
+
+  async function syncImageOptions(body) {
+    optionsPending.value = true
+    optionsError.value = ''
+    try {
+      const options = JSON.parse(await api('options', body))
+      convertToWebp.value = options.image.convertToWebp
+    } catch (e) {
+      optionsError.value = e.message
+      if (body) convertToWebp.value = !convertToWebp.value
+    } finally {
+      optionsPending.value = false
+    }
+  }
+
+  watch(optionsOpen, open => {
+    if (open && !optionsPending.value) syncImageOptions()
+  })
+  function saveWebpOption(enabled) {
+    return syncImageOptions(JSON.stringify({image:{convertToWebp:enabled}}))
+  }
+
   const dark = ref(document.documentElement.dataset.theme === 'dark')
-  function toggleTheme() {
-    dark.value = !dark.value
-    const theme = dark.value ? 'dark' : 'light'
+  watch(dark, enabled => {
+    const theme = enabled ? 'dark' : 'light'
     document.documentElement.dataset.theme = theme
     document.cookie = 'aj_docs_theme=' + theme + '; Path=/; Max-Age=31536000; SameSite=Strict'
-  }
+  })
   const treeWidth = ref('260px')
   const id = ref(''), nodes = ref([]), source = ref(''), saved = ref('')
   const dirty = computed(() => source.value !== saved.value)
@@ -161,15 +186,33 @@ function setup() {
     message.value = '已保存'
   }
 
-  async function upload() {
-    const file = picker.value.files[0]
-    picker.value.value = ''
-    if (!file) return
-    const path = '../'.repeat(id.value.split('/').length - 1) + await api('upload', file)
+  function pasteImages(event) {
+    const files = Array.from(event.clipboardData?.files ?? []).filter(file => file.type.startsWith('image/'))
+    if (!files.length) return
+    event.preventDefault()
+    insertImages(files)
+  }
+
+  function pickImages(event) {
+    const files = Array.from(event.target.files)
+    event.target.value = ''
+    insertImages(files)
+  }
+
+  function insertImages(files) {
+    if (!id.value || !files.length) return
     const area = editor.value
-    area.setRangeText('![图片](' + path + ')', area.selectionStart, area.selectionEnd, 'end')
-    source.value = area.value
-    area.focus()
+    const {selectionStart, selectionEnd} = area
+    run(async () => {
+      const links = []
+      for (const file of files) {
+        const path = await api('upload', file, id.value)
+        links.push('![图片](' + path + ')')
+      }
+      area.setRangeText(links.join('\n'), selectionStart, selectionEnd, 'end')
+      source.value = area.value
+      area.focus()
+    })
   }
 
   async function download() {
@@ -314,10 +357,11 @@ function setup() {
   }
 
   return {
-    dark, toggleTheme, busy, error, message, dirty, run, save, download, publish,
+    optionsOpen, convertToWebp, optionsPending, optionsError, saveWebpOption, dark,
+    busy, error, message, dirty, run, save, download, publish,
     treeWidth, nodes, id, site, toggle, nodeIcon, select, menu, showMenu, hideMenu,
     drop, beginDrag, clearDrag, dragOver, dragLeave, reorder,
-    editor, picker, preview, source, html, upload, onEdit, preventNavigation,
+    editor, picker, preview, source, html, pickImages, pasteImages, onEdit, preventNavigation,
     properties, openProperties, saveProperties,
     dialog, filename, start, cancel, submit, affectsCurrent
   }

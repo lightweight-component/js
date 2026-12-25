@@ -1,8 +1,5 @@
 <header>
   <strong class="brand"><b>AJ</b> Docs</strong>
-  <Button type="text" :icon="dark ? 'ios-sunny' : 'ios-moon'"
-          :title="dark ? '切换到浅色模式' : '切换到暗黑模式'"
-          aria-label="暗黑模式" :aria-pressed="dark" @click="toggleTheme" />
   <Tag id="status" role="status" :color="error ? 'error' : dirty ? 'warning' : 'success'">
     {{ error || (dirty ? '未保存' : message) }}
   </Tag>
@@ -10,6 +7,7 @@
   <Button icon="md-done-all" :disabled="busy || !id" @click="run(save)">保存</Button>
   <Button icon="md-download" :disabled="busy || !id" @click="run(download)">导出 HTML</Button>
   <Button type="primary" icon="md-cloud-upload" :disabled="busy" @click="run(publish)">发布整站</Button>
+  <Button class="options-button" icon="ios-settings-outline" @click="optionsOpen = true">选项</Button>
 </header>
 
 <main>
@@ -50,12 +48,13 @@
         <section>
           <div class="bar">
             <span id="name">{{ id ? id + '.md' : 'Markdown' }}</span>
-            <Button size="small" icon="md-image" :disabled="busy || !id" @click="picker.click()">图片</Button>
+            <Button size="small" icon="md-image" title="选择图片，或直接在编辑器里粘贴"
+                    :disabled="busy || !id" @click="picker.click()">图片</Button>
           </div>
-          <input ref="picker" hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif"
-                 @change="run(upload)">
+          <input ref="picker" hidden type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif"
+                 @change="pickImages">
           <textarea ref="editor" v-model="source" aria-label="Markdown 编辑器" spellcheck="false"
-                    :disabled="!id" :readonly="busy" @input="onEdit"></textarea>
+                    :disabled="!id" :readonly="busy" @input="onEdit" @paste="pasteImages"></textarea>
         </section>
         <section>
           <div class="bar">实时预览 <small>{{ source.length }} 字符</small></div>
@@ -73,6 +72,29 @@
     {{ label }}
   </Button>
 </div>
+
+<Drawer title="全局选项" v-model="optionsOpen" :width="380" class-name="doc-drawer">
+  <div class="doc-properties">
+    <fieldset>
+      <legend>工作台外观</legend>
+      <div class="property-row">
+        <span id="dark-mode-label">暗黑模式</span>
+        <Switch v-model="dark" role="switch" :aria-checked="dark" aria-labelledby="dark-mode-label" />
+      </div>
+      <small>立即应用到编辑器和实时预览，不影响导出和发布的 HTML。</small>
+    </fieldset>
+    <fieldset>
+      <legend>图片上传</legend>
+      <div class="property-row">
+        <span id="webp-label">上传时转为 WebP</span>
+        <Switch v-model="convertToWebp" role="switch" :aria-checked="convertToWebp"
+                aria-labelledby="webp-label" :disabled="optionsPending" @on-change="saveWebpOption" />
+      </div>
+      <small>适用于所有文档的新上传和粘贴图片。PNG 无损转换，JPEG 质量为 85。保留原始分辨率，仅在文件变小时保存 WebP。GIF、动图和已有 WebP 保持原样。</small>
+      <p v-if="optionsError" class="danger" role="alert">{{ optionsError }}</p>
+    </fieldset>
+  </div>
+</Drawer>
 
 <Drawer title="文档属性" :model-value="!!properties" :width="380" class-name="doc-drawer"
         :mask-closable="false" :closable="!busy" @on-close="properties = null">

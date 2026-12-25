@@ -1,29 +1,32 @@
 import MarkdownIt from 'markdown-it'
-import { readFileSync } from 'node:fs'
-import { tree, documentPath } from './library.js'
+import { lstatSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { tree, documentPath, imageDirectory } from './library.js'
 
 const md = new MarkdownIt({ html: false })
 const escape = md.utils.escapeHtml
 const css = readFileSync('web/article.css', 'utf8')
 
 const image = md.renderer.rules.image
-md.renderer.rules.image = (tokens, i, ...rest) => {
+md.renderer.rules.image = (tokens, i, options, env, renderer) => {
   const token = tokens[i]
   const src = token.attrGet('src')
-  const asset = src.replace(/^(?:\.\.\/)+/, '')
-  const match = /^assets\/[a-f0-9]{64}\.(png|jpeg|webp|gif)$/.exec(asset)
+  const match = /^(?:(?:\.\/)?images|(?:\.\.\/)*assets)\/([a-f0-9]{64}\.(png|jpeg|webp|gif))$/.exec(src)
   if (match) {
     try {
-      const bytes = readFileSync('docs/' + asset)
-      token.attrSet('src', 'data:image/' + match[1] + ';base64,' + bytes.toString('base64'))
+      const dir = src.includes('assets/') ? 'docs/assets' : imageDirectory(env.id)
+      const path = join(dir, match[1])
+      if (!lstatSync(dir).isDirectory() || !lstatSync(path).isFile()) throw Error('无效图片路径')
+      const bytes = readFileSync(path)
+      token.attrSet('src', 'data:image/' + match[2] + ';base64,' + bytes.toString('base64'))
     } catch { return '<em>图片缺失 ' + escape(src) + '</em>' }
   }
-  return image(tokens, i, ...rest)
+  return image(tokens, i, options, env, renderer)
 }
 
 export function article(id, source) {
   const title = source.match(/^#\s+(.+)$/m)?.[1].trim() || id
-  return { id, title, body: md.render(source) }
+  return { id, title, body: md.render(source, {id}) }
 }
 
 export function pages() {

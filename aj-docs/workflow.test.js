@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import sharp from 'sharp'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, unlink, writeFile } from 'node:fs/promises'
@@ -8,7 +9,7 @@ test('编辑、导出与整站发布', {timeout:30000}, async t => {
   const cwd = await mkdtemp('.build-test-')
 
   await mkdir(cwd + '/docs')
-  for (const name of ['server.js','library.js','render.js','build.js','eleventy.config.js','web','templates'])
+  for (const name of ['server.js','images.js','library.js','render.js','build.js','eleventy.config.js','web','templates'])
     await cp(name,cwd + '/' + name,{recursive:true})
   const child = spawn(process.execPath,['server.js'],{
     cwd,env:{...process.env,PORT:undefined},stdio:['ignore','pipe','inherit']
@@ -33,9 +34,22 @@ test('编辑、导出与整站发布', {timeout:30000}, async t => {
   assert.equal((await post('doc?id=../test','bad')).status,400)
   assert.equal((await post(doc + '&create','# 示例')).status,200)
   assert.equal((await post(doc + '&create','oops')).status,409)
-  assert.equal((await post('upload','bad')).status,400)
+  assert.equal((await post('upload?id=使用说明','bad')).status,400)
+  const settings = async () => (await (await fetch(base + '/api/options')).json()).image.convertToWebp
+  const setWebp = convertToWebp => post('options',JSON.stringify({image:{convertToWebp}}))
+  assert.equal(await settings(),true)
+  assert.equal((await setWebp('false')).status,400)
+  assert.equal((await setWebp(false)).status,200)
+  assert.equal(await settings(),false)
+  assert.equal(JSON.parse(await readFile(cwd + '/config.json','utf8')).image.convertToWebp,false)
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')
-  const path = await (await post('upload',png)).text()
+  assert.equal((await post('upload?id=../test',png)).status,400)
+  assert.equal((await post('upload?id=不存在',png)).status,404)
+  const path = await (await post('upload?id=使用说明',png)).text()
+  assert.match(path,/^images\/[a-f0-9]{64}\.png$/)
+  assert.deepEqual(await readFile(cwd + '/docs/' + path),png)
+  assert.equal(await (await post('upload?id=使用说明',png)).text(),path)
+  assert.equal((await readdir(cwd + '/docs/images')).length,1)
   const source = '# 新标题\n\n![图](' + path + ')\n\n<script>alert(1)</script>'
   assert.equal((await post(doc,source)).status,200)
   assert.equal(await (await fetch(base + '/api/' + doc)).text(),source)
@@ -55,7 +69,21 @@ test('编辑、导出与整站发布', {timeout:30000}, async t => {
   assert.equal((await folder('mkdir','','../越界')).status,400)
   assert.equal((await folder('delete','','')).status,400)
   assert.equal((await folder('rename','指南','../越界')).status,400)
-  assert.equal((await post('doc?id=指南/入门/使用说明&create',source.replace('assets/', '../../assets/'))).status,200)
+  const nestedDoc = '指南/入门/使用说明'
+  assert.equal((await post('doc?id=' + nestedDoc + '&create',source)).status,200)
+  assert.match(await (await post('preview?id=' + nestedDoc,source)).text(),/图片缺失/)
+  const localDir = cwd + '/docs/指南/入门/images'
+  await mkdir(localDir)
+  await writeFile(localDir + '/keep.txt','keep')
+  assert.equal(await (await post('upload?id=' + nestedDoc,png)).text(),path)
+  assert.equal(await readFile(localDir + '/keep.txt','utf8'),'keep')
+  assert.deepEqual(await readFile(cwd + '/docs/指南/入门/' + path),png)
+  assert.ok((await (await post('export?id=' + nestedDoc,source)).text()).includes(preview))
+  await mkdir(cwd + '/docs/assets')
+  const legacy = path.replace('images/', 'assets/')
+  await writeFile(cwd + '/docs/' + legacy,png)
+  const legacySource = source.replace(path, '../../' + legacy)
+  assert.equal(await (await post('preview?id=' + nestedDoc,legacySource)).text(),preview)
   const move = (parent,from,target,position) => post('tree?id=' + encodeURIComponent(parent),
     JSON.stringify({from,target,position}))
   const index = async () => JSON.parse(await readFile(cwd + '/tree.json','utf8'))
@@ -113,5 +141,54 @@ test('编辑、导出与整站发布', {timeout:30000}, async t => {
   await unlink(cwd + '/docs/使用说明.md')
   assert.equal((await post('build')).status,200)
   assert.equal((await fetch(base + '/site/使用说明.html')).status,404)
+
+  assert.equal((await setWebp(true)).status,200)
+  assert.equal(await settings(),true)
+  assert.equal((await post('doc?id=webp&create','# 图片')).status,200)
+  const upload = async bytes => {
+    const response = await post('upload?id=webp',bytes)
+    assert.equal(response.status,200)
+    return response.text()
+  }
+  const readImage = name => readFile(cwd + '/docs/' + name)
+  const fixture = sharp({create:{width:320,height:180,channels:4,background:'#2266cc88'}})
+  const screenshot = await fixture.clone().png().toBuffer()
+  const link = await upload(screenshot)
+  assert.match(link,/^images\/[a-f0-9]{64}\.webp$/)
+  const webp = await readImage(link)
+  assert.ok(webp.length < screenshot.length)
+  assert.deepEqual(await sharp(webp).raw().toBuffer(),await sharp(screenshot).raw().toBuffer())
+  assert.equal(await upload(screenshot),link)
+  assert.equal(await upload(webp),link)
+  assert.deepEqual(await readImage(path),png)
+
+  const jpeg = await fixture.clone().jpeg().withMetadata({orientation:6}).toBuffer()
+  const photo = await upload(jpeg)
+  assert.match(photo,/\.webp$/)
+  const converted = await readImage(photo)
+  assert.deepEqual(converted,await sharp(jpeg).autoOrient().webp({quality:85}).toBuffer())
+  const {width,height} = await sharp(converted).metadata()
+  assert.deepEqual([width,height],[180,320])
+  const gif = await fixture.clone().gif().toBuffer()
+  assert.deepEqual(await readImage(await upload(gif)),gif)
+
+  // 低质量 JPEG 再编码为 WebP 反而更大时保留原文件。
+  const pixels = Buffer.alloc(256*256*3)
+  for (let y=0, i=0; y<256; y++) for (let x=0; x<256; x++) {
+    pixels[i++] = x*y
+    pixels[i++] = x+y
+    pixels[i++] = x^y
+  }
+  const small = await sharp(pixels,{raw:{width:256,height:256,channels:3}})
+    .jpeg({quality:5,mozjpeg:true}).toBuffer()
+  assert.deepEqual(await readImage(await upload(small)),small)
+
+  const markdown = '# 图片\n\n![截图](' + link + ')'
+  const embedded = 'data:image/webp;base64,' + webp.toString('base64')
+  for (const action of ['preview','export'])
+    assert.ok((await (await post(action + '?id=webp',markdown)).text()).includes(embedded))
+  assert.equal((await post('doc?id=webp',markdown)).status,200)
+  assert.equal((await post('build')).status,200)
+  assert.ok((await readFile(cwd + '/_site/webp.html','utf8')).includes(embedded))
 })
 

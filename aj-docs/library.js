@@ -1,5 +1,6 @@
 import { lstatSync, mkdirSync, readdirSync, renameSync, readFileSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
+import { dirname, join } from 'node:path'
 
 function validName(name) {
   return /^[\p{L}\p{N}_-]{1,80}$/u.test(name) &&
@@ -36,13 +37,25 @@ export function documentPath(id) {
   return path
 }
 
+export function imageDirectory(id, create = false) {
+  const doc = documentPath(id)
+  if (create && !lstatSync(doc).isFile()) reject('请选择已存在的文档')
+  const path = join(dirname(doc), 'images')
+  const stat = lstatSync(path, {throwIfNoEntry:false})
+  if (stat && !stat.isDirectory()) reject('images 必须是普通目录，不能是文件或链接')
+  if (!stat && create) mkdirSync(path)
+  return path
+}
+
 function scan(id = '') {
   const children = []
   for (const item of readdirSync(directory(id), {withFileTypes:true})) {
     const name = item.name
     const key = id ? id + '/' + name : name
     if (item.isDirectory() && validName(name) && (id || !/^assets$/i.test(name))) {
-      children.push(scan(key))
+      const child = scan(key)
+      // Keep existing document folders named images, but omit image-only folders.
+      if (!/^images$/i.test(name) || child.children.length) children.push(child)
     } else if (item.isFile() && name.endsWith('.md') && validName(name.slice(0,-3))) {
       children.push({kind:'doc', id:key.slice(0,-3), title:name, isHidden:false})
     }
