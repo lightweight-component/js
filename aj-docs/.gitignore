@@ -1,0 +1,7 @@
+node_modules/
+_site/
+.build-*/
+.trash/
+*.tmp
+
+!package-lock.json

@@ -1,0 +1,13 @@
+.article{font:16px/1.85 system-ui,"Microsoft YaHei",sans-serif;color:#334155;overflow-wrap:anywhere}
+.article h1,.article h2,.article h3{line-height:1.4;color:#162338;margin:1.5em 0 .65em}
+.article h1{font-size:1.95em;margin-top:.5em}
+.article h2{font-size:1.32em}
+.article a{color:#12695e}
+.article img{max-width:100%}
+.article blockquote{margin:1.4em 0;background:#eff8f5;border-left:3px solid #289983;padding:1px 18px}
+.article pre{background:#1c293d;color:#e6f4ff;padding:18px;overflow:auto;border-radius:8px}
+.article code{font:14px/1.65 Consolas,monospace}
+.article :not(pre)>code{background:#eef2f6;padding:3px 5px;border-radius:4px}
+.article table{border-collapse:collapse;display:block;overflow:auto}
+.article th,.article td{border:1px solid #dbe1e8;padding:8px 14px;text-align:left}
+.article th{background:#f6f8fb}

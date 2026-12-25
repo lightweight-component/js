@@ -1,0 +1,122 @@
+<header>
+  <strong class="brand"><b>AJ</b> Docs</strong>
+  <Button type="text" :icon="dark ? 'ios-sunny' : 'ios-moon'"
+          :title="dark ? '切换到浅色模式' : '切换到暗黑模式'"
+          aria-label="暗黑模式" :aria-pressed="dark" @click="toggleTheme" />
+  <Tag id="status" role="status" :color="error ? 'error' : dirty ? 'warning' : 'success'">
+    {{ error || (dirty ? '未保存' : message) }}
+  </Tag>
+  <Button icon="md-options" :disabled="busy || !id" @click="openProperties(id)">文档属性</Button>
+  <Button icon="md-done-all" :disabled="busy || !id" @click="run(save)">保存</Button>
+  <Button icon="md-download" :disabled="busy || !id" @click="run(download)">导出 HTML</Button>
+  <Button type="primary" icon="md-cloud-upload" :disabled="busy" @click="run(publish)">发布整站</Button>
+</header>
+
+<main>
+  <Split v-model="treeWidth" min="210px" max="460px" @on-move-start="hideMenu">
+    <template #left>
+      <aside>
+        <div class="bar">
+          文档目录
+          <Button size="small" icon="md-add" :disabled="busy" @click="start('doc', '')">新增文档</Button>
+        </div>
+        <nav @scroll="hideMenu">
+          <Tree :data="nodes" :select-node="false" @on-toggle-expand="toggle">
+            <template #title="{ data }">
+              <span class="node" :class="{ active: data.kind === 'doc' && id === data.id }"
+                    :draggable="!!data.id && !busy" :data-drop="drop?.node === data ? drop.position : null"
+                    @dragstart="beginDrag($event, data)" @dragend="clearDrag"
+                    @dragover="dragOver($event, data)" @dragleave="dragLeave($event, data)"
+                    @drop="reorder($event, data)" @contextmenu.prevent.stop="showMenu($event, data)">
+                <span v-if="data.id" class="grip" title="拖动调整同级顺序" aria-hidden="true">⠿</span>
+                <button class="node-name" :title="data.title" :disabled="busy" @click.stop="select(data)">
+                  <Icon :type="nodeIcon(data)" />
+                  {{ data.title }}
+                  <small v-if="data.isHidden" class="hidden-note" title="发布目录中隐藏，仍可通过链接访问">已隐藏</small>
+                </button>
+                <button class="more" :title="data.kind === 'folder' ? '目录操作' : '文档操作'"
+                        :aria-label="data.title + '操作'" @click.stop="showMenu($event, data)">⋯</button>
+              </span>
+            </template>
+          </Tree>
+        </nav>
+        <small class="tree-hint">拖动同级排序 · 右键或点 ⋯ 管理</small>
+        <a v-if="site" id="site" :href="site" target="_blank" rel="noopener">查看已发布网站 ↗</a>
+      </aside>
+    </template>
+
+    <template #right>
+      <div class="workspace">
+        <section>
+          <div class="bar">
+            <span id="name">{{ id ? id + '.md' : 'Markdown' }}</span>
+            <Button size="small" icon="md-image" :disabled="busy || !id" @click="picker.click()">图片</Button>
+          </div>
+          <input ref="picker" hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif"
+                 @change="run(upload)">
+          <textarea ref="editor" v-model="source" aria-label="Markdown 编辑器" spellcheck="false"
+                    :disabled="!id" :readonly="busy" @input="onEdit"></textarea>
+        </section>
+        <section>
+          <div class="bar">实时预览 <small>{{ source.length }} 字符</small></div>
+          <article ref="preview" class="article" v-html="html" @click="preventNavigation"></article>
+        </section>
+      </div>
+    </template>
+  </Split>
+</main>
+
+<div v-if="menu" role="menu" class="folder-menu" :style="menu.style">
+  <Button v-for="(label, action) in menu.actions" :key="action" type="text" role="menuitem"
+          :class="{ danger: action === 'delete' }" :disabled="busy"
+          @click="start(action, menu.path, menu.kind)">
+    {{ label }}
+  </Button>
+</div>
+
+<Drawer title="文档属性" :model-value="!!properties" :width="380" class-name="doc-drawer"
+        :mask-closable="false" :closable="!busy" @on-close="properties = null">
+  <form v-if="properties" class="doc-properties" @submit.prevent="run(() => saveProperties(properties))">
+    <div>
+      <h3>{{ properties.title }}</h3>
+      <small>docs/{{ properties.id }}.md</small>
+    </div>
+    <fieldset>
+      <legend>发布设置</legend>
+      <div class="property-row">
+        <span id="hidden-label">从发布目录中隐藏</span>
+        <Switch v-model="properties.fields.isHidden" aria-labelledby="hidden-label" :disabled="busy" />
+      </div>
+      <small>重新发布后生效。隐藏的文档仍会生成 HTML，知道链接的人可以直接访问。</small>
+    </fieldset>
+    <p v-if="error" role="alert" class="danger">{{ error }}</p>
+    <div class="property-actions">
+      <Button :disabled="busy" html-type="button" @click="properties = null">取消</Button>
+      <Button type="primary" html-type="submit" :loading="busy">保存属性</Button>
+    </div>
+  </form>
+</Drawer>
+
+<Modal :model-value="!!dialog" :title="dialog?.title || '节点操作'" :width="440"
+       :mask-closable="false" :closable="!busy" @on-cancel="cancel">
+  <template v-if="dialog">
+    <p class="folder-path">{{ dialog.location }}</p>
+    <template v-if="dialog.deleting">
+      <p>
+        {{ dialog.kind === 'doc' ? '确认删除这篇文档吗？' : '将删除该目录及其全部子目录、文档和其他文件。' }}
+        删除后可从项目的 .trash 文件夹手动恢复。
+      </p>
+      <p v-if="dirty && affectsCurrent(dialog.kind, dialog.path)" class="danger">
+        当前文档尚未保存，继续删除会丢失本次修改。
+      </p>
+    </template>
+    <Input v-else v-model="filename" :placeholder="dialog.placeholder" @on-enter="run(submit)" />
+    <p v-if="error" role="alert" class="danger">{{ error }}</p>
+  </template>
+  <template #footer>
+    <Button :disabled="busy" @click="cancel">取消</Button>
+    <Button :type="dialog?.deleting ? 'error' : 'primary'" :disabled="busy" @click="run(submit)">
+      {{ dialog?.deleting ? '确认删除' : '确定' }}
+    </Button>
+  </template>
+</Modal>

@@ -1,0 +1,24 @@
+{
+  "kind": "folder",
+  "id": "",
+  "title": "文档库",
+  "children": [
+    {
+      "kind": "doc",
+      "id": "start",
+      "title": "start.md"
+    },
+    {
+      "kind": "folder",
+      "id": "aj-configurable-widget",
+      "title": "aj-configurable-widget",
+      "children": [
+        {
+          "kind": "doc",
+          "id": "aj-configurable-widget/简介",
+          "title": "简介.md"
+        }
+      ]
+    }
+  ]
+}
