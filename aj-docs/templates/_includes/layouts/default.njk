@@ -1,0 +1,98 @@
+{% from "tree.njk" import branch %}
+<!doctype html>
+<html lang="{{ doc.locale }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ doc.title | escape }} · AJ Docs</title>
+  <script src="{{ doc.assets }}site.js"></script>
+  <script src="{{ doc.assets }}highlight.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/highlight.min.js"></script>
+  <style>
+    {% for weight, file in [['400', 'DaxWeb'], ['700', 'DaxWeb-Bold']] %}
+    @font-face {
+      font-family: DaxOT;
+      src: url("{{ doc.assets }}fonts/daxot/{{ file }}.woff2") format("woff2");
+      font-weight: {{ weight }};
+      font-display: swap;
+      unicode-range: U+0020-007E, U+00A0-024F, U+1E00-1EFF;
+    }
+    {% endfor %}
+    {{ documents.css | safe }}
+  </style>
+</head>
+<body id="top">
+  <header class="mast">
+    <div class="wrap">
+      <button id="menu-toggle" type="button" aria-label="{{ t.open }}" aria-controls="mobile-menu" aria-haspopup="dialog" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+      </button>
+      <a class="brand" href="{{ doc.prefix }}index.html"><b>AJ</b> Docs</a>
+      <nav aria-label="{{ t.nav }}">
+        <a href="{{ doc.prefix }}index.html"{% if doc.id == 'index' %} aria-current="page"{% endif %}>{{ t.home }}</a>
+        {% for node in edition.navigation %}
+        <a href="{{ doc.prefix }}{{ node.href }}"{% if node.id == doc.id or doc.folders[0] == node.title %} aria-current="location"{% endif %}>{{ node.title | escape }}</a>
+        {% endfor %}
+      </nav>
+      {% if doc.languages | length > 1 %}
+      <details class="languages">
+        <summary aria-label="{{ t.language }}" title="{{ t.language }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+          <span>{{ doc.locale }}</span>
+        </summary>
+        <div>
+          {% for lang in doc.languages %}
+          <a lang="{{ lang.code }}" hreflang="{{ lang.code }}" href="{{ doc.assets }}{{ lang.href }}"{% if lang.code == doc.locale %} aria-current="true"{% endif %}>{{ lang.name }}</a>
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
+      <button id="theme-toggle" type="button" aria-label="{{ t.dark }}" data-dark="{{ t.dark }}" data-light="{{ t.light }}">
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      </button>
+    </div>
+  </header>
+  <dialog id="mobile-menu" aria-label="{{ t.drawer }}">
+    <div class="drawer-head">
+      <a href="{{ doc.prefix }}index.html">{{ t.home }}</a>
+      <button type="button" autofocus aria-label="{{ t.close }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
+    </div>
+  </dialog>
+  <div class="wrap columns">
+    <aside>
+      <details class="catalog" open>
+        <summary>{{ t.catalog }}</summary>
+        <nav aria-label="{{ t.tree }}">{{ branch(edition.navigation, doc.id, doc.prefix) }}</nav>
+      </details>
+    </aside>
+    <main>
+      {% if doc.id == 'index' %}
+      <section class="overview">
+        <p class="eyebrow">AJ DOCS &nbsp; / &nbsp; {{ t.library }}</p>
+        <h1>{{ t.catalog }}</h1>
+        <p>{{ t.count | replace("{n}", edition.visible | length) }}</p>
+      </section>
+      <ol class="entries">
+        {% for link in edition.visible %}
+        <li><a href="{{ link.href }}"><span>{{ link.title | escape }}<small>{{ link.id | escape }}.md</small></span><span aria-hidden="true">↗</span></a></li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <div class="crumbs"><a href="{{ doc.prefix }}index.html">{{ t.home }}</a>{% for folder in doc.folders %} / {{ folder | escape }}{% endfor %}</div>
+      {% if doc.notice %}<p class="translation-note">{{ doc.notice }}</p>{% endif %}
+      <article class="article" lang="{{ doc.contentLocale or doc.locale }}">
+        {% if '<h1>' not in content %}<h1>{{ doc.title | escape }}</h1>{% endif %}
+        {{ content | safe }}
+      </article>
+      <nav class="pager" aria-label="{{ t.pager }}">
+        {% if doc.previous %}<a href="{{ doc.prefix }}{{ doc.previous.href }}"><small>← {{ t.previous }}</small>{{ doc.previous.title | escape }}</a>{% endif %}
+        {% if doc.next %}<a class="next" href="{{ doc.prefix }}{{ doc.next.href }}"><small>{{ t.next }} →</small>{{ doc.next.title | escape }}</a>{% endif %}
+      </nav>
+      {% endif %}
+    </main>
+  </div>
+</body>
+</html>

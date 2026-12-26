@@ -14,7 +14,7 @@ async function api(route, body, key) {
   const res = await fetch(url, body === undefined ? {} :
     { method:'POST', headers:{'X-AJ-Docs':'1'}, body })
   const text = await res.text()
-  if (!res.ok) throw Error(text)
+  if (!res.ok) throw Object.assign(Error(text), {status:res.status})
   return text
 }
 
@@ -40,25 +40,49 @@ function setup() {
   const optionsPending = ref(false)
   const optionsError = ref('')
 
-  async function syncImageOptions(body) {
+  const locale = ref('zh-CN')
+  const translation = ref(null)
+  const languages = ref([])
+  const multilingual = ref(false)
+  const languageForm = ref({})
+  const suffix = computed(() => languages.value.find(l => l.code === locale.value)?.suffix || '')
+
+  async function syncOptions(update) {
     optionsPending.value = true
     optionsError.value = ''
     try {
-      const options = JSON.parse(await api('options', body))
+      const options = JSON.parse(await api('options', JSON.stringify(update)))
+      if (!options.i18n) throw Error('请重启开发服务以启用多语言功能')
       convertToWebp.value = options.image.convertToWebp
+      languages.value = options.i18n.locales
+      multilingual.value = options.i18n.enabled
+      if (!update || update.i18n) languageForm.value = {...options.i18n}
+      if (!multilingual.value && locale.value !== 'zh-CN' && !dirty.value) await openDoc(id.value)
+      return true
     } catch (e) {
       optionsError.value = e.message
-      if (body) convertToWebp.value = !convertToWebp.value
+      if (update?.image) convertToWebp.value = !convertToWebp.value
     } finally {
       optionsPending.value = false
     }
   }
 
   watch(optionsOpen, open => {
-    if (open && !optionsPending.value) syncImageOptions()
+    if (open && !optionsPending.value) syncOptions()
   })
   function saveWebpOption(enabled) {
-    return syncImageOptions(JSON.stringify({image:{convertToWebp:enabled}}))
+    return syncOptions({image:{convertToWebp:enabled}})
+  }
+
+  async function saveLanguages() {
+    if (!languageForm.value.enabled && locale.value !== 'zh-CN' && dirty.value) {
+      optionsError.value = '请先保存当前译文再关闭多语言'
+      return
+    }
+    if (await syncOptions({i18n:languageForm.value})) {
+      optionsOpen.value = false
+      message.value = '语言设置已保存'
+    }
   }
 
   const dark = ref(document.documentElement.dataset.theme === 'dark')
@@ -71,9 +95,12 @@ function setup() {
   const id = ref(''), nodes = ref([]), source = ref(''), saved = ref('')
   const dirty = computed(() => source.value !== saved.value)
   const busy = ref(false), error = ref(''), message = ref('正在加载')
-  const site = ref(''), dialog = ref(null), filename = ref(''), menu = ref(null)
+  const site = ref('/site/index.html'), dialog = ref(null), filename = ref(''), menu = ref(null)
   const editor = ref(null), preview = ref(null), picker = ref(null)
   const html = usePreview(id, source, text => { error.value = text })
+  watch(html, () => {
+    if (preview.value) window.highlightCode(preview.value)
+  }, {flush:'post'})
 
   async function run(task) {
     if (busy.value) return
@@ -84,14 +111,36 @@ function setup() {
     finally { busy.value = false }
   }
 
-  async function openDoc(key) {
-    const text = await api('doc', undefined, key)
+  async function openDoc(key, code = 'zh-CN') {
+    const text = await api('doc?locale=' + code, undefined, key)
+    locale.value = code
     id.value = key
     source.value = saved.value = text
-    html.value = ''
     message.value = '已保存'
     await nextTick()
     preview.value.scrollTop = editor.value.scrollTop = 0
+  }
+
+  async function switchLanguage(lang) {
+    if (lang.code === locale.value) return
+    if (dirty.value) {
+      if (!confirm('保存当前修改后切换语言？')) return
+      await save()
+    }
+    try { await openDoc(id.value,lang.code) }
+    catch (e) {
+      if (e.status !== 404 || !lang.suffix) throw e
+      translation.value = lang
+    }
+  }
+
+  async function createTranslation(copy) {
+    const {code} = translation.value
+    const text = copy ? await api('doc',undefined,id.value) : ''
+    await api('doc?create&locale=' + code,text,id.value)
+    await openDoc(id.value,code)
+    translation.value = null
+    editor.value.focus()
   }
 
   const discard = () => !dirty.value || confirm('放弃当前未保存的修改？')
@@ -99,17 +148,18 @@ function setup() {
   const join = (parent, name) => parent ? parent + '/' + name : name
   const parentOf = path => path.split('/').slice(0,-1).join('/')
   const affectsCurrent = (kind, path) => kind === 'doc' ? id.value === path : id.value.startsWith(path + '/')
-  const labels = {mkdir:'新增子目录', doc:'新增文档', rename:'重命名目录', delete:'删除目录'}
+  const labels = {properties:'目录属性',mkdir:'新增子目录', doc:'新增文档', rename:'重命名目录', delete:'删除目录'}
   const docLabels = {properties:'文档属性', rename:'重命名文档', delete:'删除文档'}
   const collapsed = new Set()
   const documents = new Map()
+  const folders = new Map()
   const properties = ref(null)
 
-  function openProperties(path) {
-    const node = documents.get(path)
+  function openProperties(path,kind='doc') {
+    const node = (kind === 'doc' ? documents : folders).get(path)
     if (!node) return
     error.value = ''
-    properties.value = {id:path, title:node.title, fields:{isHidden:node.isHidden}}
+    properties.value = {id:path, title:node.title, fields:{kind,isHidden:node.isHidden,titles:{...node.titles}}}
   }
 
   async function saveProperties({id, fields}) {
@@ -121,12 +171,14 @@ function setup() {
   async function refreshTree(json) {
     const root = JSON.parse(json ?? await api('tree'))
     documents.clear()
+    folders.clear()
     let first
     function prepare(node) {
       if (node.kind === 'doc') {
         documents.set(node.id, node)
         first ??= node.id
       } else {
+        folders.set(node.id,node)
         node.expand = !collapsed.has(node.id)
         node.children.forEach(prepare)
       }
@@ -139,7 +191,7 @@ function setup() {
   function start(action, path, kind = 'folder') {
     menu.value = null
     error.value = ''
-    if (action === 'properties') return openProperties(path)
+    if (action === 'properties') return openProperties(path,kind)
     filename.value = action === 'rename' ? path.split('/').pop() : ''
     const doc = kind === 'doc'
     dialog.value = {
@@ -181,7 +233,7 @@ function setup() {
 
   async function save() {
     if (!id.value) return
-    if (dirty.value) await api('doc', source.value, id.value)
+    if (dirty.value) await api('doc?locale=' + locale.value, source.value, id.value)
     saved.value = source.value
     message.value = '已保存'
   }
@@ -216,9 +268,9 @@ function setup() {
   }
 
   async function download() {
-    const result = await api('export', source.value, id.value)
+    const result = await api('export?locale=' + locale.value, source.value, id.value)
     const link = document.createElement('a')
-    link.download = id.value.split('/').pop() + '.html'
+    link.download = id.value.split('/').pop() + suffix.value + '.html'
     link.href = URL.createObjectURL(new Blob([result], {type:'text/html'}))
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
@@ -250,12 +302,14 @@ function setup() {
     window.addEventListener('click', hideMenu)
     window.addEventListener('resize', hideMenu)
     run(async () => {
+      await syncOptions()
       const first = await refreshTree()
       if (first) await openDoc(first)
       else message.value = '请新建文档'
     })
   })
   onUnmounted(() => {
+    clearDrag()
     window.removeEventListener('keydown', shortcut)
     window.removeEventListener('beforeunload', beforeLeave)
     window.removeEventListener('click', hideMenu)
@@ -268,50 +322,84 @@ function setup() {
   }
 
   let dragging = null
+  let expandTimer
   const drop = ref(null)
+  function setDrop(target) {
+    if (drop.value?.node === target?.node && drop.value?.position === target?.position) return
+    clearTimeout(expandTimer)
+    drop.value = target
+    if (target?.position !== 'inside') return
+    const { node } = target
+    if (node.expand || !node.children.length) return
+    expandTimer = setTimeout(() => {
+      node.expand = true
+      toggle(node)
+    }, 1000)
+  }
+
   function clearDrag() {
     dragging = null
-    drop.value = null
+    setDrop(null)
   }
 
   function beginDrag(event, node) {
     hideMenu()
-    dragging = {parent:parentOf(node.id), title:node.title}
+    if (!node.id || busy.value) return event.preventDefault()
+    dragging = {parent:parentOf(node.id), title:node.title, id:node.id, kind:node.kind}
     event.dataTransfer.effectAllowed = 'move'
     event.dataTransfer.setData('application/x-aj-docs', node.title)
   }
 
-  function canDrop(node) {
-    return node.id && dragging && !busy.value &&
-      dragging.parent === parentOf(node.id) && dragging.title !== node.title
-  }
-
-  function position(event) {
+  function dropTarget(event, node) {
+    if (!dragging || busy.value || (dragging.id === node.id && dragging.kind === node.kind)) return null
     const rect = event.currentTarget.getBoundingClientRect()
-    return event.clientY < rect.top + rect.height / 2 ? 'before' : 'after'
+    const y = (event.clientY - rect.top) / rect.height
+    const inside = node.kind === 'folder' && (!node.id || (y >= 0.25 && y <= 0.75))
+    const destination = inside ? node.id : parentOf(node.id)
+    if (dragging.kind === 'folder' &&
+        (destination === dragging.id || destination.startsWith(dragging.id + '/'))) return null
+    return {node, destination, position:inside ? 'inside' : y < 0.5 ? 'before' : 'after'}
   }
 
   function dragOver(event, node) {
-    if (!canDrop(node)) return
+    setDrop(dropTarget(event, node))
+    if (!drop.value) return
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
-    drop.value = {node, position:position(event)}
   }
 
   function dragLeave(event, node) {
     if (!event.currentTarget.contains(event.relatedTarget) && drop.value?.node === node)
-      drop.value = null
+      setDrop(null)
   }
 
   function reorder(event, node) {
-    if (!canDrop(node)) return
+    const target = dropTarget(event, node)
+    if (!target) return clearDrag()
     event.preventDefault()
-    const parent = dragging.parent
-    const move = {from:dragging.title, target:node.title, position:position(event)}
+    const { parent, title, id:oldId, kind } = dragging
+    const { destination, position } = target
+    const move = {from:title, target:node.title, position, destination}
+    const moving = parent !== destination
+    if (moving && kind === 'doc' && oldId === id.value && dirty.value) move.draft = source.value
     clearDrag()
     run(async () => {
-      await refreshTree(await api('tree', JSON.stringify(move), parent))
-      message.value = '排序已保存'
+      const json = await api('tree', JSON.stringify(move), parent)
+      collapsed.delete(destination)
+      if (moving) {
+        const newId = join(destination, oldId.split('/').pop())
+        if (affectsCurrent(kind, oldId)) id.value = newId + id.value.slice(oldId.length)
+        if (kind === 'folder') {
+          for (const path of [...collapsed]) {
+            if (path === oldId || path.startsWith(oldId + '/')) {
+              collapsed.delete(path)
+              collapsed.add(newId + path.slice(oldId.length))
+            }
+          }
+        }
+      }
+      await refreshTree(json)
+      message.value = moving ? '已移至 ' + (destination || '文档库') : '排序已保存'
     })
   }
 
@@ -324,7 +412,7 @@ function setup() {
       actions:node.id ? actions : {mkdir:labels.mkdir, doc:labels.doc},
       style:{
         left:Math.max(0, Math.min(event.clientX || rect.left, innerWidth - 175)) + 'px',
-        top:Math.max(0, Math.min(event.clientY || rect.bottom, innerHeight - 176)) + 'px'
+        top:Math.max(0, Math.min(event.clientY || rect.bottom, innerHeight - 216)) + 'px'
       }
     }
   }
@@ -357,6 +445,7 @@ function setup() {
   }
 
   return {
+    languages, locale, suffix, multilingual, languageForm, saveLanguages, translation, switchLanguage, createTranslation,
     optionsOpen, convertToWebp, optionsPending, optionsError, saveWebpOption, dark,
     busy, error, message, dirty, run, save, download, publish,
     treeWidth, nodes, id, site, toggle, nodeIcon, select, menu, showMenu, hideMenu,

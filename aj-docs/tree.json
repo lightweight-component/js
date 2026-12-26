@@ -11,27 +11,173 @@
     },
     {
       "kind": "folder",
-      "id": "aj-configurable-widget",
-      "title": "aj-configurable-widget",
+      "id": "aj-iam",
+      "title": "aj-iam",
+      "children": []
+    },
+    {
+      "kind": "folder",
+      "id": "aj-smart-platform",
+      "title": "aj-smart-platform",
       "children": [
         {
-          "kind": "doc",
-          "id": "aj-configurable-widget/简介",
-          "title": "简介.md",
-          "isHidden": false
-        },
-        {
-          "kind": "doc",
-          "id": "aj-configurable-widget/AI软文",
-          "title": "AI软文.md",
-          "isHidden": true
+          "kind": "folder",
+          "id": "aj-smart-platform/aj-configurable-widget",
+          "title": "aj-configurable-widget",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-smart-platform/aj-configurable-widget/简介",
+              "title": "简介.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-smart-platform/aj-configurable-widget/AI软文",
+              "title": "AI软文.md",
+              "isHidden": true
+            }
+          ]
         }
       ]
     },
     {
       "kind": "folder",
-      "id": "aj-iam",
-      "title": "aj-iam",
+      "id": "aj-framework",
+      "title": "aj-framework",
+      "children": []
+    },
+    {
+      "kind": "folder",
+      "id": "sqlman",
+      "title": "sqlman",
+      "children": [
+        {
+          "kind": "doc",
+          "id": "sqlman/overview",
+          "title": "overview.md",
+          "isHidden": false
+        },
+        {
+          "kind": "doc",
+          "id": "sqlman/quick-start",
+          "title": "quick-start.md",
+          "isHidden": false
+        },
+        {
+          "kind": "doc",
+          "id": "sqlman/setup",
+          "title": "setup.md",
+          "isHidden": false
+        },
+        {
+          "kind": "folder",
+          "id": "sqlman/query",
+          "title": "query",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "sqlman/query/query-concept",
+              "title": "query-concept.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "sqlman/query/query-tutorial",
+              "title": "query-tutorial.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "sqlman/query/query-paging",
+              "title": "query-paging.md",
+              "isHidden": false
+            }
+          ],
+          "titles": {
+            "zh-CN": "数据库查询",
+            "en": "Querying the Database"
+          }
+        },
+        {
+          "kind": "folder",
+          "id": "sqlman/write",
+          "title": "write",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "sqlman/write/Create-Update-Delete",
+              "title": "Create-Update-Delete.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "sqlman/write/batch",
+              "title": "batch.md",
+              "isHidden": false
+            }
+          ],
+          "titles": {
+            "zh-CN": "写入数据",
+            "en": "Writing Data"
+          }
+        },
+        {
+          "kind": "folder",
+          "id": "sqlman/other",
+          "title": "other",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "sqlman/other/sql-xml",
+              "title": "sql-xml.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "sqlman/other/entity",
+              "title": "entity.md",
+              "isHidden": false
+            }
+          ],
+          "titles": {
+            "zh-CN": "其他用法",
+            "en": "Other Usage"
+          }
+        },
+        {
+          "kind": "folder",
+          "id": "sqlman/common",
+          "title": "common",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "sqlman/common/versions",
+              "title": "versions.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "sqlman/common/contact",
+              "title": "contact.md",
+              "isHidden": false
+            }
+          ],
+          "titles": {
+            "zh-CN": "其他信息",
+            "en": "Miscellaneous"
+          }
+        }
+      ],
+      "titles": {
+        "zh-CN": "SqlMan",
+        "en": "SqlMan"
+      }
+    },
+    {
+      "kind": "folder",
+      "id": "aj-utils",
+      "title": "aj-utils",
       "children": []
     }
   ]

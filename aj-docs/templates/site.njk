@@ -1,0 +1,12 @@
+---
+pagination:
+  data: documents.articles
+  size: 1
+  alias: doc
+permalink: "{{ doc.path }}.html"
+---
+{% set edition = documents.editions[doc.locale] %}
+{% set t = edition.t %}
+{% set content = doc.body %}
+{% set title = doc.title %}
+{% include doc.layout %}

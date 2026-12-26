@@ -26,7 +26,7 @@
                     @dragstart="beginDrag($event, data)" @dragend="clearDrag"
                     @dragover="dragOver($event, data)" @dragleave="dragLeave($event, data)"
                     @drop="reorder($event, data)" @contextmenu.prevent.stop="showMenu($event, data)">
-                <span v-if="data.id" class="grip" title="拖动调整同级顺序" aria-hidden="true">⠿</span>
+                <span v-if="data.id" class="grip" title="拖到文件夹中间移入，拖到节点上方或下方排序" aria-hidden="true">⠿</span>
                 <button class="node-name" :title="data.title" :disabled="busy" @click.stop="select(data)">
                   <Icon :type="nodeIcon(data)" />
                   {{ data.title }}
@@ -38,8 +38,8 @@
             </template>
           </Tree>
         </nav>
-        <small class="tree-hint">拖动同级排序 · 右键或点 ⋯ 管理</small>
-        <a v-if="site" id="site" :href="site" target="_blank" rel="noopener">查看已发布网站 ↗</a>
+        <small class="tree-hint">拖到目录上移入，拖到蓝线处排序<br>右键或点 ⋯ 管理</small>
+        <a id="site" :href="site" target="_blank" rel="noopener">查看文档网站 ↗</a>
       </aside>
     </template>
 
@@ -47,9 +47,13 @@
       <div class="workspace">
         <section>
           <div class="bar">
-            <span id="name">{{ id ? id + '.md' : 'Markdown' }}</span>
+            <span id="name">{{ id ? id + suffix + '.md' : 'Markdown' }}</span>
             <Button size="small" icon="md-image" title="选择图片，或直接在编辑器里粘贴"
                     :disabled="busy || !id" @click="picker.click()">图片</Button>
+          </div>
+          <div v-if="multilingual && id" class="language-tabs" role="tablist" aria-label="文档语言">
+            <button v-for="lang in languages" :key="lang.code" role="tab" :aria-selected="lang.code === locale"
+                    :disabled="busy" @click="run(() => switchLanguage(lang))">{{ lang.name }}</button>
           </div>
           <input ref="picker" hidden type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif"
                  @change="pickImages">
@@ -91,19 +95,62 @@
                 aria-labelledby="webp-label" :disabled="optionsPending" @on-change="saveWebpOption" />
       </div>
       <small>适用于所有文档的新上传和粘贴图片。PNG 无损转换，JPEG 质量为 85。保留原始分辨率，仅在文件变小时保存 WebP。GIF、动图和已有 WebP 保持原样。</small>
-      <p v-if="optionsError" class="danger" role="alert">{{ optionsError }}</p>
     </fieldset>
+    <fieldset v-if="languages.length">
+      <legend>多语言文档</legend>
+      <div class="property-row">
+        <span id="languages-label">启用中英文版本</span>
+        <Switch v-model="languageForm.enabled" aria-labelledby="languages-label" :disabled="optionsPending" />
+      </div>
+      <template v-if="languageForm.enabled">
+        <label class="property-row">网站默认语言
+          <select v-model="languageForm.defaultLocale">
+            <option v-for="lang in languages" :key="lang.code" :value="lang.code">{{ lang.name }}</option>
+          </select>
+        </label>
+        <label class="property-row">未翻译的英文页面
+          <select v-model="languageForm.fallback">
+            <option value="default">显示中文原文</option>
+            <option value="hide">隐藏未翻译页面</option>
+            <option value="notice">只显示待翻译提示</option>
+          </select>
+        </label>
+        <small>默认语言使用根网址。更改后，其他语言的网址会加上语言代码前缀。</small>
+      </template>
+      <small v-else>关闭后只发布简体中文，已保存的译文会保留。</small>
+      <div class="property-actions">
+        <Button type="primary" :disabled="optionsPending || busy" @click="saveLanguages">保存语言设置</Button>
+      </div>
+    </fieldset>
+    <p v-if="optionsError" class="danger" role="alert">{{ optionsError }}</p>
   </div>
 </Drawer>
 
-<Drawer title="文档属性" :model-value="!!properties" :width="380" class-name="doc-drawer"
+<Modal :model-value="!!translation" title="创建语言版本" :width="460" :mask-closable="false"
+       :closable="!busy" @on-cancel="translation = null">
+  <p v-if="translation">{{ id }} 尚未创建 {{ translation.name }} 版本。复制原文只会复制内容，不会自动翻译。</p>
+  <p v-if="error" class="danger">{{ error }}</p>
+  <template #footer>
+    <Button :disabled="busy" @click="translation = null">取消</Button>
+    <Button :disabled="busy" @click="run(() => createTranslation(false))">创建空白文档</Button>
+    <Button type="primary" :disabled="busy" @click="run(() => createTranslation(true))">复制中文内容</Button>
+  </template>
+</Modal>
+
+<Drawer :title="properties?.fields.kind === 'folder' ? '目录属性' : '文档属性'" :model-value="!!properties" :width="380" class-name="doc-drawer"
         :mask-closable="false" :closable="!busy" @on-close="properties = null">
   <form v-if="properties" class="doc-properties" @submit.prevent="run(() => saveProperties(properties))">
     <div>
       <h3>{{ properties.title }}</h3>
-      <small>docs/{{ properties.id }}.md</small>
+      <small>docs/{{ properties.id }}{{ properties.fields.kind === 'doc' ? '.md' : '/' }}</small>
     </div>
-    <fieldset>
+    <fieldset v-if="multilingual">
+      <legend>网站目录标题</legend>
+      <label v-for="lang in languages" :key="lang.code" class="title-field">{{ lang.name }}
+        <Input v-model="properties.fields.titles[lang.code]" :maxlength="150" placeholder="留空使用默认标题" />
+      </label>
+    </fieldset>
+    <fieldset v-if="properties.fields.kind === 'doc'">
       <legend>发布设置</legend>
       <div class="property-row">
         <span id="hidden-label">从发布目录中隐藏</span>
@@ -125,7 +172,7 @@
     <p class="folder-path">{{ dialog.location }}</p>
     <template v-if="dialog.deleting">
       <p>
-        {{ dialog.kind === 'doc' ? '确认删除这篇文档吗？' : '将删除该目录及其全部子目录、文档和其他文件。' }}
+        {{ dialog.kind === 'doc' ? '确认删除这篇文档及所有语言版本吗？' : '将删除该目录及其全部子目录、文档和其他文件。' }}
         删除后可从项目的 .trash 文件夹手动恢复。
       </p>
       <p v-if="dirty && affectsCurrent(dialog.kind, dialog.path)" class="danger">

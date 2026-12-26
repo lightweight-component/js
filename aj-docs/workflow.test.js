@@ -5,11 +5,11 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, unlink, writeFile } from 'node:fs/promises'
 
-test('编辑、导出与整站发布', {timeout:30000}, async t => {
+test('编辑、导出与整站发布', {timeout:60000}, async t => {
   const cwd = await mkdtemp('.build-test-')
 
   await mkdir(cwd + '/docs')
-  for (const name of ['server.js','images.js','library.js','render.js','build.js','eleventy.config.js','web','templates'])
+  for (const name of ['server.js','i18n.js','images.js','library.js','render.js','build.js','eleventy.config.js','web','templates'])
     await cp(name,cwd + '/' + name,{recursive:true})
   const child = spawn(process.execPath,['server.js'],{
     cwd,env:{...process.env,PORT:undefined},stdio:['ignore','pipe','inherit']
@@ -24,6 +24,15 @@ test('编辑、导出与整站发布', {timeout:30000}, async t => {
   })
   const [message] = await once(child.stdout,'data')
   const base = message.toString().trim().split(' ').at(-1)
+  async function waitForPage(name, text) {
+    for (let i=0; i<100; i++) {
+      const page = await readFile(cwd + '/_site/' + name + '.html','utf8').catch(() => '')
+      if (page.includes(text)) return page
+      await new Promise(resolve => setTimeout(resolve,100))
+    }
+    assert.fail(name + ' 等待自动构建超时，未找到 ' + text)
+  }
+  await waitForPage('index','文档目录')
   const template = await fetch(base + '/editor-template.js')
   assert.equal(template.status,200)
   assert.match(await template.text(), /return function render/)
@@ -52,6 +61,7 @@ test('编辑、导出与整站发布', {timeout:30000}, async t => {
   assert.equal((await readdir(cwd + '/docs/images')).length,1)
   const source = '# 新标题\n\n![图](' + path + ')\n\n<script>alert(1)</script>'
   assert.equal((await post(doc,source)).status,200)
+  await waitForPage('使用说明','新标题')
   assert.equal(await (await fetch(base + '/api/' + doc)).text(),source)
   const preview = await (await post('preview?id=使用说明',source)).text()
   assert.ok(preview.includes('data:image/png;base64,' + png.toString('base64')))
@@ -111,11 +121,19 @@ test('编辑、导出与整站发布', {timeout:30000}, async t => {
   await writeFile(cwd + '/docs/AAA.md','# 外部新增')
   assert.equal((await post('build')).status,200)
   const home = await readFile(cwd + '/_site/index.html','utf8')
-  assert.deepEqual([...home.matchAll(/href="\.\/(.*?)\.html"/g)].map(m => m[1]),
+  const navigation = home.split('<nav aria-label="文档树">')[1].split('</nav>')[0]
+  assert.deepEqual([...navigation.matchAll(/href="\.\/(.*?)\.html"/g)].map(m => m[1]),
     ['教程/入门/起步','教程/入门/使用说明','使用说明','AAA'])
   await unlink(cwd + '/docs/AAA.md')
   const nested = await (await fetch(base + '/site/教程/入门/使用说明.html')).text()
   assert.ok(nested.includes('../../index.html') && nested.includes('data:image/png;base64,'))
+  assert.ok(!html.includes('DaxOT'))
+  for (const font of ['DaxWeb.woff2','DaxWeb-Bold.woff2']) {
+    assert.ok(nested.includes('../../fonts/daxot/' + font))
+    const response = await fetch(base + '/site/fonts/daxot/' + font)
+    assert.equal(response.headers.get('content-type'),'font/woff2')
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()),await readFile('templates/fonts/daxot/' + font))
+  }
   assert.ok((await (await fetch(base + '/site/index.html')).text()).includes('./教程/入门/使用说明.html'))
   const original = '教程/入门/使用说明'
   const renamed = '教程/入门/基础'
@@ -190,5 +208,97 @@ test('编辑、导出与整站发布', {timeout:30000}, async t => {
   assert.equal((await post('doc?id=webp',markdown)).status,200)
   assert.equal((await post('build')).status,200)
   assert.ok((await readFile(cwd + '/_site/webp.html','utf8')).includes(embedded))
+
+  const relocate = (parent,from,destination,extra={}) => post('tree?id=' + encodeURIComponent(parent),
+    JSON.stringify({from,destination,position:'inside',...extra}))
+  assert.equal((await folder('mkdir','','A')).status,200)
+  assert.equal((await folder('mkdir','','B')).status,200)
+  assert.equal((await post('doc?id=A/first&create','# First')).status,200)
+  assert.equal((await visibility('webp',true)).status,200)
+  assert.equal((await relocate('','webp.md','A',{
+    position:'before',target:'first.md',draft:'![草稿](' + path + ')'
+  })).status,200)
+  assert.equal((await fetch(base + '/api/doc?id=webp')).status,404)
+  assert.equal(await readFile(cwd + '/docs/A/webp.md','utf8'),markdown)
+  assert.deepEqual(await readImage('A/' + path),png)
+  assert.deepEqual(await readImage('A/' + link),webp)
+  assert.deepEqual(await readImage(link),webp)
+  assert.equal((await relocate('','A','B')).status,200)
+  const moved = (await index()).children.find(n=>n.id==='B').children[0]
+  assert.deepEqual(moved.children.map(n=>n.id),['B/A/webp','B/A/first'])
+  assert.equal(moved.children[0].isHidden,true)
+  assert.equal((await relocate('','B','B/A')).status,400)
+  assert.equal((await relocate('','B','B')).status,400)
+  assert.equal((await relocate('B/A','webp.md','../bad')).status,400)
+  assert.equal((await post('doc?id=B/webp&create','keep')).status,200)
+  assert.equal((await relocate('B/A','webp.md','B')).status,400)
+  assert.equal(await readFile(cwd + '/docs/B/webp.md','utf8'),'keep')
+  assert.equal((await post('build')).status,200)
+  assert.ok((await readFile(cwd + '/_site/B/A/webp.html','utf8')).includes(embedded))
+  assert.equal((await relocate('B/A','webp.md','')).status,200)
+  assert.equal((await index()).children.at(-1).isHidden,true)
+  assert.equal(await readFile(cwd + '/docs/webp.md','utf8'),markdown)
+  const sample = '---\ntitle: Example\nlayout: layouts/default.njk\n---\n\n```js\nconst n = 42\n```'
+  await writeFile(cwd + '/docs/external.md', sample)
+  const page = await waitForPage('external','language-js')
+  assert.match(page,/<title>Example · AJ Docs<\/title>/)
+  assert.ok(page.includes('aria-label="文档树"') && !page.includes('layout: layouts'))
+  const exported = await (await post('export?id=external',sample)).text()
+  for (const output of [page,exported]) {
+    assert.match(output,/cdn\.jsdelivr\.net\/npm\/@highlightjs\/cdn-assets@[^"]+\/highlight\.min\.js/)
+    assert.match(output,/<code class="language-js">const n = 42/)
+    assert.ok(!output.includes('hljs-keyword'))
+  }
+  assert.match(page,/id="theme-toggle"/)
+  for (const file of ['site.js','highlight.js'])
+    assert.equal((await fetch(base + '/site/' + file)).status,200)
+  await writeFile(cwd + '/templates/_includes/layouts/compact.njk','<main>{{ content | safe }}</main>')
+  await writeFile(cwd + '/docs/external.md',sample.replace('default.njk','compact.njk') + '\n外部编辑')
+  const custom = await waitForPage('external','外部编辑')
+  assert.ok(!custom.includes('aria-label="文档树"'))
+  await writeFile(cwd + '/templates/_includes/layouts/compact.njk','<div>模板更新</div>{{ content | safe }}')
+  await waitForPage('external','模板更新')
+  await unlink(cwd + '/docs/external.md')
+  await writeFile(cwd + '/docs/B/first.md','# 监听删除')
+  await waitForPage('B/first','监听删除')
+  assert.equal((await fetch(base + '/site/external.html')).status,404)
+
+  const translated = 'doc?id=B/first&locale=en'
+  const config = (fallback,enabled=true,defaultLocale='zh-CN') =>
+    post('options',JSON.stringify({i18n:{enabled,defaultLocale,fallback}}))
+  assert.equal((await fetch(base + '/site/en/index.html')).status,200)
+  assert.match(await waitForPage('en/B/first','No English translation'),/监听删除/)
+  assert.equal((await post('doc?id=B/first&locale=../oops','bad')).status,400)
+  assert.equal((await post(translated + '&create','# First translation')).status,200)
+  assert.equal((await post(translated + '&create','bad')).status,409)
+  assert.equal((await post(translated,'# Updated translation')).status,200)
+  assert.equal(await (await fetch(base + '/api/' + translated)).text(),'# Updated translation')
+  assert.equal(await readFile(cwd + '/docs/B/first.md','utf8'),'# 监听删除')
+  assert.match(await (await post('export?id=B/first&locale=en','hello')).text(),/lang="en"/)
+  await post('properties?id=B',JSON.stringify({kind:'folder',titles:{en:'Guides'}}))
+  await post('properties?id=B/first',JSON.stringify({isHidden:false,titles:{en:'First guide'}}))
+  const english = await waitForPage('en/B/first','First guide')
+  assert.ok(english.includes('Guides') && english.includes('Updated translation'))
+  assert.ok(english.includes('../../B/first.html') && english.includes('../../site.js'))
+  assert.ok(!english.includes('No English translation'))
+  assert.equal((await config('notice')).status,200)
+  const pending = await waitForPage('en/webp','This translation is not available')
+  assert.ok(!pending.includes(embedded))
+  assert.equal((await config('hide')).status,200)
+  assert.equal((await post('build')).status,200)
+  assert.equal((await fetch(base + '/site/en/webp.html')).status,404)
+  assert.equal((await config('default',true,'en')).status,200)
+  await waitForPage('B/first','Updated translation')
+  await waitForPage('zh-CN/B/first','监听删除')
+  assert.equal((await config('default',false)).status,200)
+  assert.equal((await post('build')).status,200)
+  assert.equal((await fetch(base + '/site/en/index.html')).status,404)
+  assert.equal((await file('rename','B/first','guide')).status,200)
+  assert.equal((await relocate('B','guide.md','')).status,200)
+  assert.equal(await readFile(cwd + '/docs/guide.en.md','utf8'),'# Updated translation')
+  assert.equal((await index()).children.at(-1).titles.en,'First guide')
+  assert.equal((await file('delete','guide','guide')).status,200)
+  assert.equal((await fetch(base + '/api/doc?id=guide&locale=en')).status,404)
+  await post('build')
 })
 

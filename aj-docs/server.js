@@ -6,17 +6,56 @@ import { join } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { watch } from 'chokidar'
+import { watchFile } from 'node:fs'
 import { article, layout } from './render.js'
+import { settings, language, locales, sourceLocale, readConfig } from './i18n.js'
 import { prepareImage } from './images.js'
 import { changeNode, documentPath, imageDirectory, list, reorder, tree, updateProperties, validId } from './library.js'
 
 const startPort = Number(process.env.PORT || 8080)
 let host
 const files = new Map([['/', 'index.html'], ['/editor.js','editor.js'],
-  ['/theme.js','theme.js'],
+  ['/theme.js','theme.js'], ['/highlight.js','highlight.js'],
   ['/style.css','style.css'], ['/article.css','article.css']])
 const types = { html:'text/html', css:'text/css', js:'text/javascript' }
-let publishing = false
+let queue = Promise.resolve()
+let timer
+let scheduled
+function build() {
+  clearTimeout(timer)
+  if (scheduled) return scheduled
+  scheduled = queue.then(async () => {
+    scheduled = undefined
+    // 由编辑服务串行同步索引，构建子进程只读取，避免覆盖并发的拖拽和属性修改。
+    tree()
+    await promisify(execFile)(process.execPath,['build.js'], {
+      env:{...process.env, AJ_DOCS_READONLY_INDEX:'1'}
+    })
+    console.log('已生成 _site/')
+  })
+  queue = scheduled.catch(e => console.error('构建失败', e.message))
+  return scheduled
+}
+
+function scheduleBuild() {
+  clearTimeout(timer)
+  timer = setTimeout(build, 300)
+}
+
+function watchSite() {
+  // 配置与索引可能在启动后才创建，保存时也会被原子替换。
+  for (const path of ['tree.json','config.json']) watchFile(path, {interval:350}, scheduleBuild)
+  const watcher = watch(['docs','i18n.js','templates','web/article.css','web/highlight.js','eleventy.config.js','render.js'], {
+    ignoreInitial:true, followSymlinks:false,
+    // Windows 上的目录监听句柄会阻止移动和重命名。
+    usePolling:process.platform === 'win32', interval:350,
+    ignored:path => path.endsWith('.tmp') || path.endsWith('~')
+  })
+  watcher.on('error', e => console.error('监听失败',e.message))
+  watcher.on('ready', build)
+  watcher.on('all', scheduleBuild)
+}
 
 async function replaceFile(name, data) {
   const tmp = name + '.' + randomUUID() + '.tmp'
@@ -27,25 +66,23 @@ async function replaceFile(name, data) {
 }
 
 async function options(update) {
-  let config = {}
-  try { config = JSON.parse(await readFile('config.json','utf8')) }
-  catch (e) { if (e.code !== 'ENOENT') throw e }
-  if (!config || typeof config !== 'object' || Array.isArray(config))
-    throw Error('config.json 必须是 JSON 对象')
-  if (update !== undefined) {
-    config.image = { ...config.image, convertToWebp:update }
+  const config = readConfig()
+  if (update) {
+    if (update.image) config.image = {...config.image, convertToWebp:update.image.convertToWebp}
+    if (update.i18n) config.i18n = settings(update.i18n)
     await replaceFile('config.json', JSON.stringify(config,null,2) + '\n')
+    if (update.i18n) scheduleBuild()
   }
-  return { image:{ convertToWebp:config.image?.convertToWebp !== false } }
+  return { image:{convertToWebp:config.image?.convertToWebp !== false}, i18n:settings(config.i18n) }
 }
 
 const server = createServer(async (req,res) => {
   function send(value, type='text/plain', code=200) {
-    res.writeHead(code, {'Content-Type': type + '; charset=utf-8', 'Cache-Control':'no-store',
+    res.writeHead(code, {'Content-Type': type.startsWith('text/') ? type + '; charset=utf-8' : type, 'Cache-Control':'no-store',
       'X-Content-Type-Options':'nosniff', 'Content-Security-Policy':[
         "default-src 'self'", "img-src data: https: http:", "frame-ancestors 'none'",
-        "script-src 'self' https://unpkg.com/vue@3.5.22/ https://unpkg.com/view-ui-plus@1.3.24/",
-        "style-src 'self' 'unsafe-inline' https://unpkg.com/view-ui-plus@1.3.24/",
+        "script-src 'self' https://unpkg.com/vue@3.5.22/ https://unpkg.com/view-ui-plus@1.3.24/ https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/",
+        "style-src 'self' 'unsafe-inline' https://unpkg.com/view-ui-plus@1.3.24/ https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/",
         "font-src 'self' https://unpkg.com/view-ui-plus@1.3.24/"
       ].join('; ')})
     res.end(value)
@@ -57,6 +94,7 @@ const server = createServer(async (req,res) => {
     const url = new URL(req.url, 'http://' + host)
     const path = decodeURIComponent(url.pathname)
     const id = url.searchParams.get('id') || ''
+    const locale = language(url.searchParams.get('locale') ?? sourceLocale).code
     if (req.method === 'GET') {
       if (path === '/editor-template.js') {
         const template = await readFile('web/editor.html', 'utf8')
@@ -68,9 +106,13 @@ const server = createServer(async (req,res) => {
       if (path === '/api/list') return send(JSON.stringify(list()),'application/json')
       if (path === '/api/options') return send(JSON.stringify(await options()),'application/json')
       if (path === '/api/tree') return send(JSON.stringify(tree()),'application/json')
-      if (path === '/api/doc') return send(await readFile(documentPath(id)))
+      if (path === '/api/doc') return send(await readFile(documentPath(id, locale)))
+      if (path === '/site/site.js' || path === '/site/highlight.js')
+        return send(await readFile('_site/' + path.slice(6)),types.js)
+      if (/^\/site\/fonts\/daxot\/DaxWeb(?:-Bold)?\.woff2$/.test(path))
+        return send(await readFile('_site/' + path.slice(6)), 'font/woff2')
       const site = /^\/site\/(.+)\.html$/.exec(path)
-      if (site && (site[1] === 'index' || validId(site[1])))
+      if (site && (site[1] === 'index' || validId(site[1]) || locales.some(l => site[1] === l.code + '/index')))
         return send(await readFile('_site/' + site[1] + '.html'), types.html)
       return fail('未找到页面',404)
     }
@@ -88,9 +130,11 @@ const server = createServer(async (req,res) => {
       try { payload = JSON.parse(data.toString()) }
       catch { return fail('请求 JSON 格式错误') }
       if (path === '/api/options') {
-        const enabled = payload?.image?.convertToWebp
-        if (typeof enabled !== 'boolean') return fail('WebP 选项必须为布尔值')
-        return send(JSON.stringify(await options(enabled)), 'application/json')
+        if (!payload?.image && !payload?.i18n) return fail('缺少选项')
+        if (payload.image && typeof payload.image.convertToWebp !== 'boolean') return fail('WebP 选项必须为布尔值')
+        if (payload.i18n && (typeof payload.i18n.enabled !== 'boolean' || !payload.i18n.defaultLocale || !payload.i18n.fallback))
+          return fail('多语言选项不完整')
+        return send(JSON.stringify(await options(payload)), 'application/json')
       }
       const update = path === '/api/tree' ? reorder : updateProperties
       return send(JSON.stringify(update(id, payload)), 'application/json')
@@ -118,16 +162,15 @@ const server = createServer(async (req,res) => {
       return send('images/' + filename)
     }
     if (path === '/api/build') {
-      if (publishing) return fail('正在构建',409)
-      publishing = true
-      try { await promisify(execFile)(process.execPath,['build.js']) }
-      finally { publishing = false }
+      await build()
       return send('/site/index.html')
     }
     if (!validId(id)) return fail('文件名限 1–80 个文字、数字、下划线或短横线，不能使用 index 或系统保留名')
     if (path === '/api/doc') {
       const create = url.searchParams.has('create')
-      const name = documentPath(id)
+      const name = documentPath(id, locale)
+      if (locale !== sourceLocale) await lstat(documentPath(id))
+      if (!create && locale !== sourceLocale) await lstat(name)
       if (create) {
         await writeFile(name,data,{flag:'wx'})
         tree()
@@ -135,7 +178,7 @@ const server = createServer(async (req,res) => {
       return send('已保存')
     }
     if (path === '/api/preview') return send(article(id,data.toString()).body)
-    if (path === '/api/export') return send(layout(article(id,data.toString())),types.html)
+    if (path === '/api/export') return send(layout(article(id,data.toString()),locale),types.html)
     fail('未找到接口',404)
   } catch (e) {
     if (e.code === 'INVALID_PATH') return fail(e.message)
@@ -158,3 +201,4 @@ for (let port = startPort; ; port++) {
 }
 host = '127.0.0.1:' + server.address().port
 console.log('AJ Docs http://' + host)
+watchSite()
