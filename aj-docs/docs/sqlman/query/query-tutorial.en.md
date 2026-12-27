@@ -17,10 +17,7 @@ layout: layouts/default.njk
 Use `?` for data values and pass parameters in the same order:
 
 ```java
-Map<String, Object> row =
-        new Action(conn, "SELECT * FROM shop_address WHERE id = ? AND stat = ?")
-                .query(1, 0)
-                .one();
+Map<String, Object> row = new Action(conn, "SELECT * FROM shop_address WHERE id = ? AND stat = ?").query(1, 0).one();
 ```
 
 The values are bound by `PreparedStatement`; do not quote the `?` placeholders.
@@ -40,10 +37,7 @@ Map<String, Object> params = new HashMap<>();
 params.put("id", 1);
 params.put("name", "Alice");
 
-Map<String, Object> row =
-        new Action(conn, "SELECT * FROM shop_address WHERE id = #{id} AND name = #{name}")
-                .query(params)
-                .one();
+Map<String, Object> row = new Action(conn, "SELECT * FROM shop_address WHERE id = #{id} AND name = #{name}").query(params).one();
 ```
 
 The JDBC SQL for the example is equivalent to `SELECT * FROM shop_address WHERE id = ? AND name = ?`. Use `#{}` for
@@ -55,10 +49,7 @@ values in `SELECT`, `INSERT`, `UPDATE`, and `DELETE`; do not add quotes around t
 Map<String, Object> template = new HashMap<>();
 template.put("tableName", "shop_address");
 
-Map<String, Object> row =
-        new Action(conn, "SELECT * FROM ${tableName} WHERE id = ?")
-                .query(template, 1)
-                .one();
+Map<String, Object> row = new Action(conn, "SELECT * FROM ${tableName} WHERE id = ?").query(template, 1).one();
 ```
 
 `${...}` is restricted to SQL identifiers, including qualified names such as `schema.table`; arbitrary SQL fragments
@@ -72,10 +63,7 @@ configuration, an allowlist, and authorization.
 Map results use JDBC column labels. Give expressions an alias when you need a stable key:
 
 ```java
-Map<String, Object> totals =
-        new Action(conn, "SELECT COUNT(*) AS total FROM shop_address")
-                .query()
-                .one();
+Map<String, Object> totals = new Action(conn, "SELECT COUNT(*) AS total FROM shop_address").query().one();
 
 Object total = totals.get("total");
 ```
@@ -85,10 +73,8 @@ Object total = totals.get("total");
 The target class needs a no-argument constructor and writable properties:
 
 ```java
-Address address =
-        new Action(conn, "SELECT id, name, create_date FROM shop_address WHERE id = ?")
-                .query(1)
-                .one(Address.class);
+Address address = new Action(conn, "SELECT id, name, create_date FROM shop_address WHERE id = ?")
+        .query(1).one(Address.class);
 ```
 
 SqlMan converts underscore column names such as `create_date` to Java property names such as `createDate`.

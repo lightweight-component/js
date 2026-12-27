@@ -25,10 +25,8 @@ SQL。
 
 ```java
 try (Connection conn = dataSource.getConnection()) {
-    Map<String, Object> row =
-            new Action(conn, "SELECT * FROM shop_address WHERE id = ?")
-                    .query(1)
-                    .one();
+    Map<String, Object> row = new Action(conn, "SELECT * FROM shop_address WHERE id = ?")
+           .query(1).one();
 }
 ```
 
@@ -54,6 +52,7 @@ try (Connection conn = JdbcConnection.getConnection(
 ```java
 Connection conn = dataSource.getConnection();
 JdbcConnection.setConnection(conn);
+
 try {
     // new Action(sql)、new Action(entity)、BatchUpdate 等
 } finally {

@@ -1,6 +1,6 @@
 {
   const root = document.documentElement
-  const key = 'aj-docs-site-theme'
+  const key = 'aj-docs-site-theme' + (root.dataset.site || '')
   let theme
   try { theme = localStorage.getItem(key) } catch {}
   root.dataset.theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
@@ -8,9 +8,11 @@
     const menu = document.getElementById('mobile-menu')
     const trigger = document.getElementById('menu-toggle')
     const sidebar = document.querySelector('.columns aside')
-    const catalog = sidebar.querySelector('.catalog')
+    const catalog = sidebar?.querySelector('.search-panel, .catalog')
     const mobile = matchMedia('(max-width: 800px)')
-    if (menu?.showModal) {
+    if (menu?.showModal && trigger && catalog) {
+      const links = document.querySelector('.mast nav[data-custom]')
+      if (links) menu.append(links.cloneNode(true))
       root.classList.add('drawer-ready')
       trigger.addEventListener('click', () => {
         menu.append(catalog)
@@ -43,6 +45,7 @@
       })
     }
     const button = document.getElementById('theme-toggle')
+    if (!button) return
     function updateLabel() {
       button.title = root.dataset.theme === 'dark' ? button.dataset.light : button.dataset.dark
       button.setAttribute('aria-label', button.title)

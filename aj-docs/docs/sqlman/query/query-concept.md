@@ -15,10 +15,7 @@ layout: layouts/default.njk
 SqlMan 始终保留可见的 SQL。`Action` 保存连接、SQL、参数和数据库类型；调用 `query(...)` 后得到 `Query`，由它执行语句并映射结果。
 
 ```java
-Query query = new Action(
-        conn,
-        "SELECT id, name FROM shop_address WHERE stat = ?"
-).query(1);
+Query query = new Action(conn, "SELECT id, name FROM shop_address WHERE stat = ?").query(1);
 ```
 
 ## 单行结果
@@ -42,28 +39,21 @@ Address address = query.one(Address.class);
 只有一列的查询可以使用 `oneValue(...)`：
 
 ```java
-Integer total = new Action(
-        conn,
-        "SELECT COUNT(*) FROM shop_address WHERE stat = ?"
-).query(1).oneValue(Integer.class);
+Integer total = new Action(conn, "SELECT COUNT(*) FROM shop_address WHERE stat = ?")
+           .query(1).oneValue(Integer.class);
 ```
 
 ## 多行结果
+多行结果即查询返回列表的结果。下面分别是返回 Map 列表及 JavaBean 列表的例子。
 
 ```java
-List<Map<String, Object>> rows =
-        new Action(conn, "SELECT * FROM shop_address ORDER BY id")
-                .query()
-                .list();
+List<Map<String, Object>> rows = new Action(conn, "SELECT * FROM shop_address ORDER BY id").query().list();
 
-List<Address> addresses =
-        new Action(conn, "SELECT * FROM shop_address ORDER BY id")
-                .query()
-                .list(Address.class);
+List<Address> addresses = new Action(conn, "SELECT * FROM shop_address ORDER BY id").query().list(Address.class);
 ```
 
 当前多行查询没有记录时返回 `null`；需要集合语义的调用方可以统一转换为 `Collections.emptyList()`。
 
 ## 资源管理
 
-`Query` 会关闭 `PreparedStatement` 和 `ResultSet`。`Connection` 仍由调用方负责关闭或归还连接池。
+`Query` 会关闭 `PreparedStatement` 和 `ResultSet`。注意 `Connection` 仍由调用方负责关闭或归还连接池，不会主动关闭。

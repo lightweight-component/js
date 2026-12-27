@@ -12,32 +12,30 @@ layout: layouts/default.njk
 
 # Welcome to the SqlMan Documentation
 
-SqlMan is a small Java library that removes repetitive JDBC work while keeping SQL visible. Version 2.4 uses `Action` as
-the common entry point for queries, inserts, updates, and deletes.
+Welcome! SqlMan is a small Java library for quickly performing SQL queries and data modifications. The core `Action`
+class is the common entry point for queries, inserts, updates, and deletes. Here is a simple query example.
 
 ```java
-List<Map<String, Object>> rows =
-        new Action(conn, "SELECT * FROM shop_address WHERE stat = ?")
-                .query(1)
-                .list();
+List<Map<String, Object>> rows = new Action("SELECT * FROM shop_address WHERE stat = ?").query(1).list();
 ```
 
 ## What SqlMan provides
 
-- Parameterized SQL execution through JDBC `PreparedStatement`.
-- Query results as a single value, a `Map`, a list, or JavaBeans.
-- INSERT results with optional generated-key conversion.
-- Entity-based INSERT, UPDATE, and DELETE generation for Maps and JavaBeans.
+- Simplified JDBC operations built around parameterized SQL with JDBC `PreparedStatement`.
+- A concise API for complex queries and other operations, returning a single value, `Map`, list, or JavaBean.
 - Offset-based and page-number pagination for supported database vendors.
-- Parameterized batch inserts and batch deletes.
-- XML statement storage with `<if>`, `<else>`, and `<forEach>` dynamic nodes.
+- Entity-based INSERT, UPDATE, and DELETE generation for Maps and JavaBeans.
+- Parameterized batch operations.
+- Complex SQL stored in XML with `<if>`, `<else>`, and `<forEach>` dynamic nodes.
+- INSERT results with optional generated-key conversion.
 - SQL logging with bound-parameter rendering for diagnostics.
 
 ## Design principles
 
-- **SQL first:** application SQL remains explicit and can use database-specific features.
 - **Small:** the API wraps JDBC operations instead of introducing a persistence session or entity manager.
-- **Transparent:** connections and transactions remain visible and under application control.
+- **Transparent:** connections and transactions remain visible and controlled by the surrounding application.
+- **SQL first:** use explicit SQL for queries, and prefer entity operations for writes. INSERT, UPDATE, and DELETE SQL
+  statements remain available.
 
 SqlMan is not a full ORM, a JPA implementation, or a complete MyBatis replacement. Entity support focuses on data
 modification; query SQL is still written explicitly.
@@ -46,10 +44,11 @@ modification; query SQL is still written explicitly.
 
 SqlMan is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
-- [GitHub](https://github.com/lightweight-component/SqlMan)
-- [GitCode](https://gitcode.com/lightweight-component/SqlMan)
-- [Maven Central](https://central.sonatype.com/artifact/com.ajaxjs/sqlman)
+[GitHub](https://github.com/lightweight-component/SqlMan) |
+[Gitee](https://gitee.com/lightweight-components/sql-man) |
+[GitCode](https://gitcode.com/lightweight-component/SqlMan) |
+[Maven Central](https://central.sonatype.com/artifact/com.ajaxjs/sqlman)
 
 ## Links
 
-[Website](https://sqlman.ajaxjs.com) | [Documentation](https://sqlman.ajaxjs.com/docs) | [JavaDoc and source](https://github.com/lightweight-component/SqlMan)
+[Website](https://sqlman.ajaxjs.com) | [Documentation](https://sqlman.ajaxjs.com/docs) | [Source](https://github.com/lightweight-component/SqlMan)

@@ -19,10 +19,7 @@ Use `create(params).execute(...)` for an `INSERT` statement:
 ```java
 String sql = "INSERT INTO shop_address (name, address, phone) VALUES (?, ?, ?)";
 
-CreateResult<Serializable> result =
-        new Action(conn, sql)
-                .create("Office", "Tree Road", "3412")
-                .execute(false);
+CreateResult<Serializable> result = new Action(conn, sql).create("Office", "Tree Road", "3412").execute(false);
 ```
 
 `isOk()` reports whether a row was inserted.
@@ -32,11 +29,8 @@ CreateResult<Serializable> result =
 Pass `true` when the database generates the key, and specify the requested Java type:
 
 ```java
-CreateResult<Long> result =
-        new Action(conn,
-                "INSERT INTO shop_address (name, address) VALUES (?, ?)")
-                .create("Home", "Lake Road")
-                .execute(true, Long.class);
+CreateResult<Long> result = new Action(conn, "INSERT INTO shop_address (name, address) VALUES (?, ?)")
+                .create("Home", "Lake Road").execute(true, Long.class);
 
 Long id = result.getNewlyId();
 ```
@@ -46,11 +40,8 @@ SqlMan converts the JDBC-generated value to the requested numeric type and rejec
 ## Update rows
 
 ```java
-UpdateResult result =
-        new Action(conn,
-                "UPDATE shop_address SET name = ? WHERE id = ?")
-                .update("Head Office", 8)
-                .execute();
+UpdateResult result = new Action(conn, "UPDATE shop_address SET name = ? WHERE id = ?")
+                .update("Head Office", 8).execute();
 
 int affected = result.getEffectedRows();
 ```

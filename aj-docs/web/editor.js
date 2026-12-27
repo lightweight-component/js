@@ -36,6 +36,27 @@ function usePreview(id, source, report) {
 
 function setup() {
   const optionsOpen = ref(false)
+  const themes=ref([])
+  const previewSettings=ref({theme:'default',watch:true})
+  const sites=ref([])
+  const buildState=ref({})
+  const buildMenu=ref(false)
+  const panel=ref('基本设置')
+  const currentSite=computed(()=>sites.value.find(item=>id.value.startsWith(item.id+'/')))
+  const activeTarget=computed(()=>currentSite.value?.siteId || 'preview')
+  const latest=computed(()=>buildState.value[activeTarget.value])
+  const editingSite=computed(()=>properties.value?.fields.site)
+  let statusTimer
+  async function pollStatus() {
+    try { buildState.value=JSON.parse(await api('status')) }
+    catch { /* 开发服务重启后自动重新读取 */ }
+  }
+  async function savePreview() {
+    if (await syncOptions({preview:previewSettings.value})) {
+      optionsOpen.value=false
+      message.value='全局预览设置已保存'
+    }
+  }
   const convertToWebp = ref(true)
   const optionsPending = ref(false)
   const optionsError = ref('')
@@ -43,7 +64,21 @@ function setup() {
   const locale = ref('zh-CN')
   const translation = ref(null)
   const languages = ref([])
-  const multilingual = ref(false)
+  const globalLanguages = ref(false)
+  const siteLanguages = ref(false)
+  const multilingual = computed(() => globalLanguages.value || siteLanguages.value)
+  watch(currentSite, async (site, previous, cleanup) => {
+    let stale = false
+    cleanup(() => { stale = true })
+    siteLanguages.value = false
+    if (!site) return
+    try {
+      const options = JSON.parse(await api('site',undefined,site.siteId))
+      if (!stale) siteLanguages.value = options.i18n.enabled
+    } catch (e) {
+      if (!stale) error.value = e.message
+    }
+  })
   const languageForm = ref({})
   const suffix = computed(() => languages.value.find(l => l.code === locale.value)?.suffix || '')
 
@@ -53,9 +88,11 @@ function setup() {
     try {
       const options = JSON.parse(await api('options', JSON.stringify(update)))
       if (!options.i18n) throw Error('请重启开发服务以启用多语言功能')
+      themes.value=options.themes || []
+      if (!update || update.preview) previewSettings.value=options.preview || {theme:'default',watch:true}
       convertToWebp.value = options.image.convertToWebp
       languages.value = options.i18n.locales
-      multilingual.value = options.i18n.enabled
+      globalLanguages.value = options.i18n.enabled
       if (!update || update.i18n) languageForm.value = {...options.i18n}
       if (!multilingual.value && locale.value !== 'zh-CN' && !dirty.value) await openDoc(id.value)
       return true
@@ -95,7 +132,7 @@ function setup() {
   const id = ref(''), nodes = ref([]), source = ref(''), saved = ref('')
   const dirty = computed(() => source.value !== saved.value)
   const busy = ref(false), error = ref(''), message = ref('正在加载')
-  const site = ref('/site/index.html'), dialog = ref(null), filename = ref(''), menu = ref(null)
+  const dialog = ref(null), filename = ref(''), menu = ref(null)
   const editor = ref(null), preview = ref(null), picker = ref(null)
   const html = usePreview(id, source, text => { error.value = text })
   watch(html, () => {
@@ -156,10 +193,44 @@ function setup() {
   const properties = ref(null)
 
   function openProperties(path,kind='doc') {
-    const node = (kind === 'doc' ? documents : folders).get(path)
+    const node=(kind==='doc' ? documents : folders).get(path)
     if (!node) return
-    error.value = ''
-    properties.value = {id:path, title:node.title, fields:{kind,isHidden:node.isHidden,titles:{...node.titles}}}
+    run(async()=>{
+      const fields={kind,isHidden:node.isHidden,titles:{...node.titles}}
+      const choices=[]
+      if (kind==='folder') {
+        for (const key of documents.keys()) if (key.startsWith(path+'/')) choices.push(key.slice(path.length+1))
+        fields.isSite=!!node.isSite
+        fields.siteId=node.siteId || node.title.toLowerCase().replace(/[^a-z0-9_-]/g,'')
+        fields.site=node.siteId ? JSON.parse(await api('site',undefined,node.siteId)) : {
+          name:node.titles?.['zh-CN'] || node.title,description:{},keywords:{},theme:'default',watch:true,
+          primaryColor:'#1d63c5',url:'',homepage:'',logo:'',favicon:'',navigation:[],
+          i18n:{enabled:globalLanguages.value,defaultLocale:languageForm.value.defaultLocale || 'zh-CN',fallback:languageForm.value.fallback || 'default'}
+        }
+      }
+      panel.value='基本设置'
+      properties.value={id:path,title:node.title,locked:!!node.siteId,choices,fields}
+    })
+  }
+
+  function addLink() {
+    editingSite.value.navigation.push({type:'doc',title:{},target:'',url:'',newWindow:false})
+  }
+  function moveLink(index,to) {
+    const links=editingSite.value.navigation
+    if (to>=0 && to<links.length) links.splice(to,0,links.splice(index,1)[0])
+  }
+  function readBrand(event,key) {
+    const file=event.target.files[0]
+    if (!file) return
+    const data=editingSite.value
+    event.target.value=''
+    error.value=''
+    if (file.size>1024*1024) {error.value='图片不能超过 1 MB';return}
+    const reader=new FileReader()
+    reader.onload=()=>{data[key]=reader.result}
+    reader.onerror=()=>{error.value='读取图片失败'}
+    reader.readAsDataURL(file)
   }
 
   async function saveProperties({id, fields}) {
@@ -172,6 +243,7 @@ function setup() {
     const root = JSON.parse(json ?? await api('tree'))
     documents.clear()
     folders.clear()
+    sites.value=[]
     let first
     function prepare(node) {
       if (node.kind === 'doc') {
@@ -179,6 +251,7 @@ function setup() {
         first ??= node.id
       } else {
         folders.set(node.id,node)
+        if (node.isSite) sites.value.push({id:node.id,siteId:node.siteId,title:node.title})
         node.expand = !collapsed.has(node.id)
         node.children.forEach(prepare)
       }
@@ -191,6 +264,15 @@ function setup() {
   function start(action, path, kind = 'folder') {
     menu.value = null
     error.value = ''
+    if (action === 'buildSite') return run(()=>publish(folders.get(path).siteId))
+    if (action === 'viewSite') return window.open('/sites/'+folders.get(path).siteId+'/','_blank','noopener')
+    if (action === 'toggleWatch') return run(async()=>{
+      const node=folders.get(path)
+      const site=JSON.parse(await api('site',undefined,node.siteId))
+      site.watch=!site.watch
+      await saveProperties({id:path,fields:{kind:'folder',isSite:true,siteId:node.siteId,site}})
+      message.value=site.watch ? '自动监听已开启' : '自动监听已关闭'
+    })
     if (action === 'properties') return openProperties(path,kind)
     filename.value = action === 'rename' ? path.split('/').pop() : ''
     const doc = kind === 'doc'
@@ -276,12 +358,18 @@ function setup() {
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
 
-  async function publish() {
-    if (!confirm('将' + (dirty.value ? '保存当前修改并' : '') + '发布文档库中的全部文章，替换 _site 目录。继续吗？')) return
-    if (dirty.value) await save()
-    message.value = '正在构建…'
-    site.value = await api('build', '')
-    message.value = '已发布到 _site'
+  async function publish(target='preview') {
+    buildMenu.value=false
+    const label=target==='preview' ? '全局预览' : target==='all' ? '所有独立网站' : target
+    if (dirty.value && (target==='preview'||target===activeTarget.value||(target==='all'&&currentSite.value))) {
+      if (!confirm('保存当前修改并构建'+label+'？')) return
+      await save()
+    }
+    message.value='正在构建 '+label
+    try {
+      await api('build','',target)
+      message.value=label+' 已构建'
+    } finally { await pollStatus() }
   }
 
   function shortcut(e) {
@@ -292,11 +380,13 @@ function setup() {
     }
     if (e.key === 'Escape') hideMenu()
   }
-  function hideMenu() { menu.value = null }
+  function hideMenu() { menu.value = null; buildMenu.value=false }
   function beforeLeave(e) {
     if (dirty.value) { e.preventDefault(); e.returnValue = true }
   }
   onMounted(() => {
+    pollStatus()
+    statusTimer=setInterval(pollStatus,3000)
     window.addEventListener('keydown', shortcut)
     window.addEventListener('beforeunload', beforeLeave)
     window.addEventListener('click', hideMenu)
@@ -310,6 +400,7 @@ function setup() {
   })
   onUnmounted(() => {
     clearDrag()
+    clearInterval(statusTimer)
     window.removeEventListener('keydown', shortcut)
     window.removeEventListener('beforeunload', beforeLeave)
     window.removeEventListener('click', hideMenu)
@@ -406,18 +497,20 @@ function setup() {
   function showMenu(event, node) {
     if (busy.value) return
     const rect = event.currentTarget.getBoundingClientRect()
-    const actions = node.kind === 'doc' ? docLabels : labels
+    const actions = node.kind === 'doc' ? docLabels : node.isSite ?
+      {...labels,properties:'目录与网站设置',viewSite:'预览网站 ↗',buildSite:'构建网站',toggleWatch:'切换自动监听'} : labels
     menu.value = {
       path:node.id, kind:node.kind,
       actions:node.id ? actions : {mkdir:labels.mkdir, doc:labels.doc},
       style:{
         left:Math.max(0, Math.min(event.clientX || rect.left, innerWidth - 175)) + 'px',
-        top:Math.max(0, Math.min(event.clientY || rect.bottom, innerHeight - 216)) + 'px'
+        top:Math.max(0, Math.min(event.clientY || rect.bottom, innerHeight - (node.isSite ? 326 : 216))) + 'px'
       }
     }
   }
 
   function nodeIcon(node) {
+    if (node.isSite) return 'md-globe'
     if (node.kind === 'doc') return 'md-document'
     return node.expand ? 'ios-folder-open' : 'ios-folder'
   }
@@ -448,7 +541,9 @@ function setup() {
     languages, locale, suffix, multilingual, languageForm, saveLanguages, translation, switchLanguage, createTranslation,
     optionsOpen, convertToWebp, optionsPending, optionsError, saveWebpOption, dark,
     busy, error, message, dirty, run, save, download, publish,
-    treeWidth, nodes, id, site, toggle, nodeIcon, select, menu, showMenu, hideMenu,
+    sites, currentSite, buildState, latest, activeTarget, buildMenu, themes, previewSettings, savePreview,
+    editingSite, panel, addLink, moveLink, readBrand,
+    treeWidth, nodes, id, toggle, nodeIcon, select, menu, showMenu, hideMenu,
     drop, beginDrag, clearDrag, dragOver, dragLeave, reorder,
     editor, picker, preview, source, html, pickImages, pasteImages, onEdit, preventNavigation,
     properties, openProperties, saveProperties,

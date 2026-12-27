@@ -1,5 +1,6 @@
 import { lstatSync, mkdirSync, readdirSync, renameSync, readFileSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs'
 import { locales, language, sourceLocale } from './i18n.js'
+import { saveSite,siteFolders } from './sites.js'
 import { randomUUID } from 'node:crypto'
 import { dirname, join } from 'node:path'
 
@@ -86,7 +87,13 @@ function applyIndex(folder, saved) {
     if (!child) continue
     remaining.delete(child.title)
     if (entry.titles) child.titles = cleanTitles(entry.titles)
-    if (child.kind === 'folder') applyIndex(child, entry)
+    if (child.kind === 'folder') {
+      if (entry.siteId) {
+        child.siteId=entry.siteId
+        child.isSite=entry.isSite === true
+      }
+      applyIndex(child, entry)
+    }
     else child.isHidden = entry.isHidden === true
     ordered.push(child)
   }
@@ -104,6 +111,7 @@ export function tree({sync = true} = {}) {
     catch { reject('tree.json 解析失败，请检查 JSON 格式') }
     applyIndex(root, saved)
   }
+  siteFolders(root)
   if (sync) persist(root, previous)
   return root
 }
@@ -189,6 +197,7 @@ export function reorder(parent, move) {
     reject('不能将目录移入自身或其子目录')
   if (position === 'inside') dest.push(node)
   else dest.splice(dest.indexOf(anchor) + Number(position === 'after'), 0, node)
+  siteFolders(root)
   if (parent === destination) {
     persist(root)
     return root
@@ -239,6 +248,7 @@ export function updateProperties(id, properties) {
   if (!node) reject('节点已变更，请刷新后重试')
   if (kind === 'doc') node.isHidden = properties.isHidden
   if (properties.titles) node.titles = cleanTitles(properties.titles)
+  if (kind === 'folder' && properties.isSite !== undefined) saveSite(root,node,properties)
   persist(root)
   return root
 }

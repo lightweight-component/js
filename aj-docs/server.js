@@ -4,10 +4,8 @@ import { compile } from '@vue/compiler-dom'
 import { lstat, readFile, writeFile, rename, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
-import { watch } from 'chokidar'
-import { watchFile } from 'node:fs'
+import { watchSite, publish, schedule, status } from './publish.js'
+import { themes, previewOptions, siteConfig, siteFolders, validSite } from './sites.js'
 import { article, layout } from './render.js'
 import { settings, language, locales, sourceLocale, readConfig } from './i18n.js'
 import { prepareImage } from './images.js'
@@ -19,44 +17,6 @@ const files = new Map([['/', 'index.html'], ['/editor.js','editor.js'],
   ['/theme.js','theme.js'], ['/highlight.js','highlight.js'],
   ['/style.css','style.css'], ['/article.css','article.css']])
 const types = { html:'text/html', css:'text/css', js:'text/javascript' }
-let queue = Promise.resolve()
-let timer
-let scheduled
-function build() {
-  clearTimeout(timer)
-  if (scheduled) return scheduled
-  scheduled = queue.then(async () => {
-    scheduled = undefined
-    // 由编辑服务串行同步索引，构建子进程只读取，避免覆盖并发的拖拽和属性修改。
-    tree()
-    await promisify(execFile)(process.execPath,['build.js'], {
-      env:{...process.env, AJ_DOCS_READONLY_INDEX:'1'}
-    })
-    console.log('已生成 _site/')
-  })
-  queue = scheduled.catch(e => console.error('构建失败', e.message))
-  return scheduled
-}
-
-function scheduleBuild() {
-  clearTimeout(timer)
-  timer = setTimeout(build, 300)
-}
-
-function watchSite() {
-  // 配置与索引可能在启动后才创建，保存时也会被原子替换。
-  for (const path of ['tree.json','config.json']) watchFile(path, {interval:350}, scheduleBuild)
-  const watcher = watch(['docs','i18n.js','templates','web/article.css','web/highlight.js','eleventy.config.js','render.js'], {
-    ignoreInitial:true, followSymlinks:false,
-    // Windows 上的目录监听句柄会阻止移动和重命名。
-    usePolling:process.platform === 'win32', interval:350,
-    ignored:path => path.endsWith('.tmp') || path.endsWith('~')
-  })
-  watcher.on('error', e => console.error('监听失败',e.message))
-  watcher.on('ready', build)
-  watcher.on('all', scheduleBuild)
-}
-
 async function replaceFile(name, data) {
   const tmp = name + '.' + randomUUID() + '.tmp'
   try {
@@ -69,11 +29,12 @@ async function options(update) {
   const config = readConfig()
   if (update) {
     if (update.image) config.image = {...config.image, convertToWebp:update.image.convertToWebp}
+    if (update.preview) config.preview=previewOptions(update.preview)
     if (update.i18n) config.i18n = settings(update.i18n)
     await replaceFile('config.json', JSON.stringify(config,null,2) + '\n')
-    if (update.i18n) scheduleBuild()
+    schedule('config.json')
   }
-  return { image:{convertToWebp:config.image?.convertToWebp !== false}, i18n:settings(config.i18n) }
+  return { image:{convertToWebp:config.image?.convertToWebp !== false}, i18n:settings(config.i18n), preview:previewOptions(config.preview),themes:themes() }
 }
 
 const server = createServer(async (req,res) => {
@@ -107,13 +68,25 @@ const server = createServer(async (req,res) => {
       if (path === '/api/options') return send(JSON.stringify(await options()),'application/json')
       if (path === '/api/tree') return send(JSON.stringify(tree()),'application/json')
       if (path === '/api/doc') return send(await readFile(documentPath(id, locale)))
-      if (path === '/site/site.js' || path === '/site/highlight.js')
-        return send(await readFile('_site/' + path.slice(6)),types.js)
-      if (/^\/site\/fonts\/daxot\/DaxWeb(?:-Bold)?\.woff2$/.test(path))
-        return send(await readFile('_site/' + path.slice(6)), 'font/woff2')
-      const site = /^\/site\/(.+)\.html$/.exec(path)
-      if (site && (site[1] === 'index' || validId(site[1]) || locales.some(l => site[1] === l.code + '/index')))
-        return send(await readFile('_site/' + site[1] + '.html'), types.html)
+      if (path === '/api/status') return send(JSON.stringify(status()),'application/json')
+      if (path === '/api/site') return send(JSON.stringify(siteConfig(id)),'application/json')
+      const match=/^\/(?:site|sites\/([a-z0-9_-]+))(\/.*)?$/.exec(path)
+      if (match) {
+        const key=match[1] || 'preview'
+        if (match[1] && (!validSite(key) || !siteFolders(tree({sync:false})).some(n=>n.siteId===key)))
+          return fail('未启用该网站',404)
+        if (!match[2]) { res.writeHead(302,{Location:path+'/'}); return res.end() }
+        const asset=match[2].slice(1) || 'index.html'
+        const file='_site/'+key+'/'+asset
+        if (match[1] && (asset==='search.js' || locales.some(l=>asset==='search/'+l.code+'.js')))
+          return send(await readFile(file),types.js)
+        if (['site.js','highlight.js'].includes(asset)) return send(await readFile(file),types.js)
+        if (/^fonts\/daxot\/DaxWeb(?:-Bold)?\.woff2$/.test(asset))
+          return send(await readFile(file),'font/woff2')
+        const page=asset.slice(0,-5)
+        if (asset.endsWith('.html') && (page==='index'||validId(page)||locales.some(l=>page===l.code+'/index')))
+          return send(await readFile(file),types.html)
+      }
       return fail('未找到页面',404)
     }
     if (req.method !== 'POST' || req.headers['x-aj-docs'] !== '1') return fail('请求无效',403)
@@ -130,7 +103,7 @@ const server = createServer(async (req,res) => {
       try { payload = JSON.parse(data.toString()) }
       catch { return fail('请求 JSON 格式错误') }
       if (path === '/api/options') {
-        if (!payload?.image && !payload?.i18n) return fail('缺少选项')
+        if (!payload?.image && !payload?.i18n && !payload?.preview) return fail('缺少选项')
         if (payload.image && typeof payload.image.convertToWebp !== 'boolean') return fail('WebP 选项必须为布尔值')
         if (payload.i18n && (typeof payload.i18n.enabled !== 'boolean' || !payload.i18n.defaultLocale || !payload.i18n.fallback))
           return fail('多语言选项不完整')
@@ -162,8 +135,9 @@ const server = createServer(async (req,res) => {
       return send('images/' + filename)
     }
     if (path === '/api/build') {
-      await build()
-      return send('/site/index.html')
+      const target=id || 'preview'
+      await publish(target)
+      return send(target==='preview' ? '/site/index.html' : target==='all' ? '已构建所有独立网站' : '/sites/'+target+'/')
     }
     if (!validId(id)) return fail('文件名限 1–80 个文字、数字、下划线或短横线，不能使用 index 或系统保留名')
     if (path === '/api/doc') {

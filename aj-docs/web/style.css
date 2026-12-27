@@ -133,3 +133,18 @@ nav{padding:6px;max-height:32dvh}
 section{height:65dvh}
 .bar{height:44px}
 }
+.build-picker{position:relative}
+.build-menu{position:absolute;z-index:40;right:0;top:40px;width:268px;max-height:70vh;overflow:auto;background:var(--panel,white);border:var(--line);box-shadow:0 6px 24px #162e4e24;border-radius:9px;padding:8px}
+.build-menu>.ivu-btn{display:block;width:100%;text-align:left}
+.build-menu>div{display:flex;align-items:center;gap:10px;border-top:var(--line);padding:10px 8px}
+.build-menu a{margin-right:auto;overflow-wrap:anywhere}
+.build-menu>small{display:block;padding:8px}
+.site-form>label,.site-form>.property-row,.site-form>.ivu-btn{display:flex;margin-top:14px}
+.site-form>label:not(.property-row){flex-direction:column;gap:5px}
+.site-form select{max-width:310px}
+.site-form img{max-width:52px;max-height:36px}
+.site-form input[type=file]{max-width:185px}
+.site-form .language-tabs{padding:0;justify-content:space-between;margin:8px 0 16px}
+.nav-entry{padding:12px;margin-bottom:10px;border:var(--line);border-radius:8px}
+.nav-entry .property-row:last-child{margin:10px 0 0}
+.node .ivu-icon-md-globe{color:var(--accent,#176ac4)}

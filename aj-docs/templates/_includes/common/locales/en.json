@@ -15,5 +15,9 @@
   "next": "Next",
   "count": "Documents · {n}",
   "pending": "This translation is not available yet.",
-  "fallback": "No English translation yet. The original Simplified Chinese text follows."
+  "fallback": "No English translation yet. The original Simplified Chinese text follows.",
+  "search": "Search docs",
+  "searchLoading": "Loading…",
+  "searchEmpty": "No results",
+  "searchError": "Search unavailable. Try again."
 }

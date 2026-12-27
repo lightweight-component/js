@@ -1,0 +1,8 @@
+.mast{background:#132338;color:white;border-bottom:3px solid var(--accent)}
+.mast nav,.mast .brand small{color:#c1d0df}
+.mast nav a:hover,.mast .brand:hover,.mast nav [aria-current]{color:#fff}
+.mast nav [aria-current]{border-color:#a4ceff}
+.mast #theme-toggle{border-color:#64748b}
+.manual-mark{border-left:4px solid #82baff;padding-left:12px}
+.languages div{color:var(--ink)}
+.overview{border-left:4px solid var(--accent)}

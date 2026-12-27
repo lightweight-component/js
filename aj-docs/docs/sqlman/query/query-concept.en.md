@@ -16,10 +16,7 @@ SqlMan keeps SQL visible. An `Action` contains the connection, SQL text, paramet
 Calling `query(...)` creates a `Query`, which executes the statement and maps its result.
 
 ```java
-Query query = new Action(
-        conn,
-        "SELECT id, name FROM shop_address WHERE stat = ?"
-).query(1);
+Query query = new Action(conn, "SELECT id, name FROM shop_address WHERE stat = ?").query(1);
 ```
 
 ## One row
@@ -43,24 +40,18 @@ If the query has no row, both methods return `null`.
 For a single-column result, use `oneValue(...)`:
 
 ```java
-Integer total = new Action(
-        conn,
-        "SELECT COUNT(*) FROM shop_address WHERE stat = ?"
-).query(1).oneValue(Integer.class);
+Integer total = new Action(conn, "SELECT COUNT(*) FROM shop_address WHERE stat = ?")
+        .query(1).oneValue(Integer.class);
 ```
 
 ## Multiple rows
 
-```java
-List<Map<String, Object>> rows =
-        new Action(conn, "SELECT * FROM shop_address ORDER BY id")
-                .query()
-                .list();
+Multiple-row results are returned as lists. Here are examples for a list of Maps and a list of JavaBeans.
 
-List<Address> addresses =
-        new Action(conn, "SELECT * FROM shop_address ORDER BY id")
-                .query()
-                .list(Address.class);
+```java
+List<Map<String, Object>> rows = new Action(conn, "SELECT * FROM shop_address ORDER BY id").query().list();
+
+List<Address> addresses = new Action(conn, "SELECT * FROM shop_address ORDER BY id").query().list(Address.class);
 ```
 
 An empty multi-row query currently returns `null`; callers that require a collection can normalize it

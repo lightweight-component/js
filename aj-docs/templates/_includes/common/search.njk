@@ -1,0 +1,10 @@
+<div class="doc-search" role="search" data-index="{{ doc.assets }}search/{{ doc.locale }}.js"
+     data-root="{{ doc.prefix }}" data-loading="{{ t.searchLoading }}" data-empty="{{ t.searchEmpty }}" data-error="{{ t.searchError }}">
+  <label>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" autocomplete="off" maxlength="200" placeholder="{{ t.search }}" aria-label="{{ t.search }}" aria-keyshortcuts="Control+k Meta+k">
+    <kbd>Ctrl K</kbd>
+  </label>
+  <div role="status"></div>
+  <ol></ol>
+</div>

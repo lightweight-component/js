@@ -12,7 +12,12 @@ layout: layouts/default.njk
 
 # Release History
 
-### v2.4 (Current)
+### v2.5 (Current)
+
+- Enriched NULL value markers.
+- Improved the documentation.
+
+### v2.4
 
 - Refactored the SQL XML section.
 - Replaced the Spring EL expression engine with JSqlParser expressions.

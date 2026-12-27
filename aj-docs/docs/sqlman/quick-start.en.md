@@ -20,21 +20,21 @@ SqlMan requires Java 8 or later. Add the library and the JDBC driver for your da
 <dependency>
     <groupId>com.ajaxjs</groupId>
     <artifactId>sqlman</artifactId>
-    <version>2.1</version>
+    <version>2.5</version>
 </dependency>
 ```
 
 ## Run a query
 
-`Action` is the entry point for queries and data modifications. Supply a JDBC `Connection`, SQL text, and then the
-positional parameters:
+`Action` is the entry point for queries and data modifications. Supply SQL text and then pass positional parameters to
+`query(...)`. A JDBC `Connection` is required before running JDBC operations and is currently provided by a
+`DataSource`.
 
 ```java
 try (Connection conn = dataSource.getConnection()) {
     String sql = "SELECT id, name FROM shop_address WHERE stat = ?";
 
-    List<Map<String, Object>> rows =
-            new Action(conn, sql).query(1).list();
+    List<Map<String, Object>> rows = new Action(conn, sql).query(1).list();
 
     System.out.println(rows);
 }
@@ -47,11 +47,10 @@ To use the constructors that do not take a `Connection`, register one for the cu
 
 ```java
 JdbcConnection.setConnection(conn);
+
 try {
-    Map<String, Object> row =
-            new Action("SELECT * FROM shop_address WHERE id = ?")
-                    .query(1)
-                    .one();
+    Map<String, Object> row = new Action("SELECT * FROM shop_address WHERE id = ?")
+      .query(1).one();
 } finally {
     JdbcConnection.closeDb();
 }

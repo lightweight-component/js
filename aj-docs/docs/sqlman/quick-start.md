@@ -20,20 +20,20 @@ SqlMan 需要 Java 8 或更高版本。添加 SqlMan 和目标数据库对应的
 <dependency>
     <groupId>com.ajaxjs</groupId>
     <artifactId>sqlman</artifactId>
-    <version>2.1</version>
+    <version>2.5</version>
 </dependency>
 ```
 
 ## 执行查询
 
-`Action` 是查询和数据写入的入口。传入 JDBC `Connection`、SQL，然后把位置参数交给 `query(...)`：
+`Action` 是查询和数据写入的入口。传入 JDBC `Connection`、SQL，然后把位置参数交给 `query(...)`。
+
+当然，执行 JDBC 操作之前必须有`Connection`对象，当前由 DataSource 提供。
 
 ```java
 try (Connection conn = dataSource.getConnection()) {
     String sql = "SELECT id, name FROM shop_address WHERE stat = ?";
-
-    List<Map<String, Object>> rows =
-            new Action(conn, sql).query(1).list();
+    List<Map<String, Object>> rows = new Action(conn, sql).query(1).list();
 
     System.out.println(rows);
 }
@@ -45,11 +45,10 @@ try (Connection conn = dataSource.getConnection()) {
 
 ```java
 JdbcConnection.setConnection(conn);
+
 try {
-    Map<String, Object> row =
-            new Action("SELECT * FROM shop_address WHERE id = ?")
-                    .query(1)
-                    .one();
+    Map<String, Object> row = new Action("SELECT * FROM shop_address WHERE id = ?")
+      .query(1).one();
 } finally {
     JdbcConnection.closeDb();
 }

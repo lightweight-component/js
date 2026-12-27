@@ -21,10 +21,8 @@ layout: layouts/default.njk
 `start` 是从 0 开始的记录偏移量，`limit` 是每页记录数：
 
 ```java
-PageResult<Map<String, Object>> page =
-        new Action(conn, "SELECT * FROM article ORDER BY id DESC")
-                .query()
-                .pageByStartLimit(0, 20);
+PageResult<Map<String, Object>> page = new Action("SELECT * FROM article ORDER BY id DESC")
+      .query().pageByStartLimit(0, 20);
 ```
 
 ## 页码和每页大小
@@ -32,19 +30,15 @@ PageResult<Map<String, Object>> page =
 页码从 1 开始：
 
 ```java
-PageResult<Map<String, Object>> page =
-        new Action(conn, "SELECT * FROM article ORDER BY id DESC")
-                .query()
-                .pageByPageNo(3, 20);
+PageResult<Map<String, Object>> page = new Action("SELECT * FROM article ORDER BY id DESC")
+                .query().pageByPageNo(3, 20);
 ```
 
 ## 映射 JavaBean
 
 ```java
-PageResult<Address> page =
-        new Action(conn, "SELECT * FROM shop_address ORDER BY id")
-                .query()
-                .pageByPageNo(1, 20, Address.class);
+PageResult<Address> page = new Action("SELECT * FROM shop_address ORDER BY id")
+                .query().pageByPageNo(1, 20, Address.class);
 ```
 
 `PageResult` 包含 `list`、`totalCount`、`totalPage`、`currentPage`、`start`、`pageSize` 和 `zero`。请求超过最后一页时，`list`
@@ -55,10 +49,8 @@ PageResult<Address> page =
 先在创建 `Query` 时传入参数，再调用分页方法：
 
 ```java
-PageResult<Map<String, Object>> page =
-        new Action(conn, "SELECT * FROM shop_address WHERE stat = ? ORDER BY id")
-                .query(1)
-                .pageByStartLimit(0, 20);
+PageResult<Map<String, Object>> page = new Action(conn, "SELECT * FROM shop_address WHERE stat = ? ORDER BY id")
+                .query(1).pageByStartLimit(0, 20);
 ```
 
 ## 从 HTTP 请求读取分页参数
@@ -69,8 +61,7 @@ Servlet 重载支持以下参数名：
 - 页码模式：`pageNo` 或 `page`；每页大小：`pageSize`、`rows` 或 `limit`。
 
 ```java
-PageResult<Map<String, Object>> page =
-        new Action(conn, sql).query(params).pageByPageNo(request);
+PageResult<Map<String, Object>> page = new Action(conn, sql).query(params).pageByPageNo(request);
 ```
 
 基于请求的分页默认每页 12 条记录。

@@ -20,7 +20,7 @@ QQ 群：[3150067](https://shang.qq.com/wpa/qunwpa?idkey=3877893a4ed3a5f0be01e80
 
 💬 微信群，扫描二维码加好友，说明：加群
 
-![微信群二维码](images/88258db9fd76cf217d8911e8a906a1773991ddd6574cf74545191fd21acba97f.jpeg)
+<img src="images/88258db9fd76cf217d8911e8a906a1773991ddd6574cf74545191fd21acba97f.jpeg" width="260" />
 
 微信公众号：
 

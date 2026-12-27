@@ -12,7 +12,12 @@ layout: layouts/default.njk
 
 # 版本发布说明
 
-### v2.4 (当前版本)
+### v2.5 (当前版本)
+
+- 丰富了 NULL 值的标记
+- 优化文档
+
+### v2.4
 
 - 重构 SQL XML 部分
 - 舍弃 Spring EL 表达式引擎，换作 JsqlParser 表达式

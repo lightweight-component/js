@@ -15,5 +15,9 @@
   "next": "下一篇",
   "count": "共 {n} 篇文档",
   "pending": "译文尚未发布。",
-  "fallback": "暂无译文，以下为简体中文原文。"
+  "fallback": "暂无译文，以下为简体中文原文。",
+  "search": "搜索文档",
+  "searchLoading": "正在加载…",
+  "searchEmpty": "未找到相关章节",
+  "searchError": "搜索索引加载失败，请重试。"
 }

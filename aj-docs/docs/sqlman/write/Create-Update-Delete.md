@@ -19,10 +19,7 @@ layout: layouts/default.njk
 ```java
 String sql = "INSERT INTO shop_address (name, address, phone) VALUES (?, ?, ?)";
 
-CreateResult<Serializable> result =
-        new Action(conn, sql)
-                .create("公司", "Tree Road", "3412")
-                .execute(false);
+CreateResult<Serializable> result = new Action(sql).create("公司", "Tree Road", "3412").execute(false);
 ```
 
 `isOk()` 表示是否插入成功。
@@ -32,11 +29,8 @@ CreateResult<Serializable> result =
 数据库生成主键时传入 `true`，同时指定期望的 Java 类型：
 
 ```java
-CreateResult<Long> result =
-        new Action(conn,
-                "INSERT INTO shop_address (name, address) VALUES (?, ?)")
-                .create("家", "Lake Road")
-                .execute(true, Long.class);
+CreateResult<Long> result = new Action( "INSERT INTO shop_address (name, address) VALUES (?, ?)")
+                .create("家", "Lake Road").execute(true, Long.class);
 
 Long id = result.getNewlyId();
 ```
@@ -46,11 +40,8 @@ SqlMan 会把 JDBC 返回的主键转换为指定数值类型，并拒绝溢出�
 ## 更新记录
 
 ```java
-UpdateResult result =
-        new Action(conn,
-                "UPDATE shop_address SET name = ? WHERE id = ?")
-                .update("总公司", 8)
-                .execute();
+UpdateResult result = new Action("UPDATE shop_address SET name = ? WHERE id = ?")
+                .update("总公司", 8).execute();
 
 int affected = result.getEffectedRows();
 ```
@@ -60,8 +51,7 @@ int affected = result.getEffectedRows();
 ## 按 ID 删除
 
 ```java
-UpdateResult result =
-        new Action(conn).delete("shop_address", "id", 8);
+UpdateResult result = new Action(conn).delete("shop_address", "id", 8);
 ```
 
 这是物理删除。逻辑删除应执行 `UPDATE`，修改相应的状态字段。

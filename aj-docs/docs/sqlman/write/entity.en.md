@@ -27,8 +27,7 @@ address.put("phone", "3412");
 
 CreateResult<Long> result =
         new Action(conn, address, "shop_address")
-                .create()
-                .execute(true, Long.class);
+                .create().execute(true, Long.class);
 ```
 
 Generated Map writes convert lower camel-case keys such as `tenantId` to `tenant_id`.

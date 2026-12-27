@@ -39,7 +39,9 @@
             }
           ]
         }
-      ]
+      ],
+      "siteId": "aj-smart-platform",
+      "isSite": true
     },
     {
       "kind": "folder",
@@ -106,6 +108,12 @@
           "children": [
             {
               "kind": "doc",
+              "id": "sqlman/write/entity",
+              "title": "entity.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
               "id": "sqlman/write/Create-Update-Delete",
               "title": "Create-Update-Delete.md",
               "isHidden": false
@@ -135,13 +143,31 @@
             },
             {
               "kind": "doc",
-              "id": "sqlman/other/entity",
-              "title": "entity.md",
-              "isHidden": false
+              "id": "sqlman/other/ProductRequirementsDocument",
+              "title": "ProductRequirementsDocument.md",
+              "isHidden": true
+            },
+            {
+              "kind": "doc",
+              "id": "sqlman/other/to_fix",
+              "title": "to_fix.md",
+              "isHidden": true
+            },
+            {
+              "kind": "doc",
+              "id": "sqlman/other/动态-SQL-XML-模板-DOM-与-SqlTemplate-设计备忘录",
+              "title": "动态-SQL-XML-模板-DOM-与-SqlTemplate-设计备忘录.md",
+              "isHidden": true
+            },
+            {
+              "kind": "doc",
+              "id": "sqlman/other/JSqlParser-表达式解析器设计备忘录",
+              "title": "JSqlParser-表达式解析器设计备忘录.md",
+              "isHidden": true
             }
           ],
           "titles": {
-            "zh-CN": "其他用法",
+            "zh-CN": "复杂 SQL 维护",
             "en": "Other Usage"
           }
         },
@@ -172,7 +198,9 @@
       "titles": {
         "zh-CN": "SqlMan",
         "en": "SqlMan"
-      }
+      },
+      "siteId": "sqlman",
+      "isSite": true
     },
     {
       "kind": "folder",

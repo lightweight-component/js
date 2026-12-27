@@ -1,5 +1,5 @@
 ---
-title: 实体写入
+title: 实体的创建、更新和删除
 subTitle: JavaBean 与 Map CRUD
 description: 使用 JavaBean 或 Map 及映射注解完成实体插入、更新和删除。
 date: 2026-07-29
@@ -12,8 +12,9 @@ layout: layouts/default.njk
 
 # 实体写入
 
-实体操作会根据 JavaBean 或 `Map` 生成带参数的 INSERT、UPDATE 或 DELETE SQL。查询仍然使用明确的 SQL，并可以把结果映射成
-JavaBean。
+实体操作会根据 JavaBean 或 `Map` 生成带参数的 INSERT、UPDATE 或 DELETE SQL。查询仍然使用明确的 SQL，并可以把结果映射成 JavaBean。
+
+当写操作的时候，我们更推荐使用此方式而不是手写冗长的 SQL（INSERT、UPDATE）语句。
 
 ## 插入 Map
 
@@ -25,25 +26,18 @@ address.put("name", "公司");
 address.put("address", "Tree Road");
 address.put("phone", "3412");
 
-CreateResult<Long> result =
-        new Action(conn, address, "shop_address")
-                .create()
-                .execute(true, Long.class);
+CreateResult<Long> result = new Action(address, "shop_address").create().execute(true, Long.class);
 ```
 
 根据 Map 生成写入 SQL 时，小驼峰键会自动转为下划线列名，例如 `tenantId` 转为 `tenant_id`。
-已经包含下划线的键会按原样使用。如果两个键对应同一列，SqlMan 会报错。
-显式传入 ID 列时请使用数据库列名，例如 `tenant_id`，SqlMan 可以从 Map 的 `tenantId` 键读取对应的值。
+已经包含下划线的键会按原样使用。如果两个键对应同一列，SqlMan 会报错。显式传入 ID 列时请使用数据库列名，例如 `tenant_id`，SqlMan 可以从 Map 的 `tenantId` 键读取对应的值。
 
 ## 插入 JavaBean
 
 可以显式传入表名：
 
 ```java
-CreateResult<Long> result =
-        new Action(conn, addressBean, "shop_address")
-                .create()
-                .execute(true, Long.class);
+CreateResult<Long> result = new Action(addressBean, "shop_address").create().execute(true, Long.class);
 ```
 
 也可以给 Bean 添加注解：
@@ -65,10 +59,7 @@ public class Address {
 ```
 
 ```java
-CreateResult<Long> result =
-        new Action(conn, addressBean)
-                .create()
-                .execute(true, Long.class);
+CreateResult<Long> result = new Action(addressBean).create().execute(true, Long.class);
 ```
 
 单条 INSERT 会忽略值为 null 的 Bean 属性。字段或 getter 上的 `@Transient` 表示不持久化，`@Column(name = "...")` 用于修改数据库列名。
@@ -81,19 +72,14 @@ ID 可以从实体中取得：
 addressBean.setId(12L);
 addressBean.setName("新名称");
 
-UpdateResult result =
-        new Action(conn, addressBean, "shop_address")
-                .update()
-                .withId(); // 默认 ID 字段是 id
+UpdateResult result =  new Action(addressBean, "shop_address").update()
+       .withId(); // 默认 ID 字段是 id
 ```
 
 也可以显式传入 ID：
 
 ```java
-UpdateResult result =
-        new Action(conn, addressBean, "shop_address")
-                .update()
-                .withId("id", 12L);
+UpdateResult result = new Action(addressBean, "shop_address").update().withId("id", 12L);
 ```
 
 ID 字段不会进入 SET 子句，而是作为 WHERE 参数绑定。
@@ -101,10 +87,7 @@ ID 字段不会进入 SET 子句，而是作为 WHERE 参数绑定。
 ## 按条件更新
 
 ```java
-UpdateResult result =
-        new Action(conn, values, "shop_address")
-                .update()
-                .execute("stat = 0");
+UpdateResult result = new Action(values, "shop_address").update().execute("stat = 0");
 ```
 
 该条件会作为原始 SQL 追加，不能继续绑定参数，因此只能传入由应用代码控制的可信片段。
@@ -112,10 +95,7 @@ UpdateResult result =
 ## 删除实体
 
 ```java
-UpdateResult result =
-        new Action(conn, addressBean, "shop_address")
-                .update()
-                .delete();
+UpdateResult result = new Action(addressBean, "shop_address").update().delete();
 ```
 
 默认 ID 字段为 `id`，执行的是物理删除。

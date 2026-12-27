@@ -26,10 +26,8 @@ Applications using a connection pool should obtain and close the connection acco
 
 ```java
 try (Connection conn = dataSource.getConnection()) {
-    Map<String, Object> row =
-            new Action(conn, "SELECT * FROM shop_address WHERE id = ?")
-                    .query(1)
-                    .one();
+    Map<String, Object> row = new Action(conn, "SELECT * FROM shop_address WHERE id = ?")
+           .query(1).one();
 }
 ```
 
@@ -55,6 +53,7 @@ Entity batch APIs and `Action` constructors without a connection use the connect
 ```java
 Connection conn = dataSource.getConnection();
 JdbcConnection.setConnection(conn);
+
 try {
     // new Action(sql), new Action(entity), BatchUpdate, ...
 } finally {

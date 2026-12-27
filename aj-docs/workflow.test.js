@@ -1,15 +1,30 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { runInThisContext } from 'node:vm'
 import sharp from 'sharp'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, unlink, writeFile } from 'node:fs/promises'
 
+test('独立网站搜索优先匹配原文，支持分词及旧版浏览器', async () => {
+  const search = runInThisContext(await readFile('templates/_includes/common/search.js','utf8'))
+  const entries = [
+    {heading:'反射机制',title:'创建对象',text:'Java'},
+    {heading:'示例',title:'简介',text:'使用反射创建对象和 C++'}
+  ]
+  const matches = search(entries,'反射创建对象','zh-CN',Intl)
+  assert.deepEqual(matches.map(m=>m.entry),[entries[1],entries[0]])
+  assert.deepEqual(search(entries,'反射创建对象','zh-CN',{}).map(m=>m.entry),[entries[1]])
+  assert.equal(search(entries,'反射，创建','zh-CN',{}).length,2)
+  assert.equal(search(entries,'c++','en',Intl).length,1)
+  assert.equal(search(entries,'   ','en',Intl).length,0)
+})
+
 test('编辑、导出与整站发布', {timeout:60000}, async t => {
   const cwd = await mkdtemp('.build-test-')
 
   await mkdir(cwd + '/docs')
-  for (const name of ['server.js','i18n.js','images.js','library.js','render.js','build.js','eleventy.config.js','web','templates'])
+  for (const name of ['server.js','sites.js','publish.js','i18n.js','images.js','library.js','render.js','build.js','eleventy.config.js','web','templates'])
     await cp(name,cwd + '/' + name,{recursive:true})
   const child = spawn(process.execPath,['server.js'],{
     cwd,env:{...process.env,PORT:undefined},stdio:['ignore','pipe','inherit']
@@ -26,7 +41,7 @@ test('编辑、导出与整站发布', {timeout:60000}, async t => {
   const base = message.toString().trim().split(' ').at(-1)
   async function waitForPage(name, text) {
     for (let i=0; i<100; i++) {
-      const page = await readFile(cwd + '/_site/' + name + '.html','utf8').catch(() => '')
+      const page = await readFile(cwd + '/_site/preview/' + name + '.html','utf8').catch(() => '')
       if (page.includes(text)) return page
       await new Promise(resolve => setTimeout(resolve,100))
     }
@@ -69,7 +84,7 @@ test('编辑、导出与整站发布', {timeout:60000}, async t => {
   const html = await (await post('export?id=使用说明',source)).text()
   assert.ok(html.includes(preview))
   assert.equal((await post('build')).status,200)
-  assert.ok((await readFile(cwd + '/_site/使用说明.html','utf8')).includes(preview))
+  assert.ok((await readFile(cwd + '/_site/preview/使用说明.html','utf8')).includes(preview))
   assert.match(await (await fetch(base + '/site/index.html')).text(),/新标题/)
   const folder = (action, id, value) => post('folder?action=' + action + '&id=' + encodeURIComponent(id), value)
   assert.equal((await folder('mkdir','','指南')).status,200)
@@ -113,14 +128,17 @@ test('编辑、导出与整站发布', {timeout:60000}, async t => {
   assert.deepEqual(tree.children[0].children[0].children.map(n=>n.id),['教程/入门/起步','教程/入门/使用说明'])
   assert.equal(tree.children[0].children[0].children[1].isHidden,true)
   assert.equal((await post('build')).status,200)
-  const hiddenHome = await readFile(cwd + '/_site/index.html','utf8')
+  const hiddenHome = await readFile(cwd + '/_site/preview/index.html','utf8')
   assert.ok(!hiddenHome.includes('教程/入门/使用说明.html'))
   assert.ok(hiddenHome.includes('教程/入门/起步.html'))
   assert.match(await (await fetch(base + '/site/教程/入门/使用说明.html')).text(),/新标题/)
   assert.equal((await visibility('教程/入门/使用说明',false)).status,200)
   await writeFile(cwd + '/docs/AAA.md','# 外部新增')
   assert.equal((await post('build')).status,200)
-  const home = await readFile(cwd + '/_site/index.html','utf8')
+  const home = await readFile(cwd + '/_site/preview/index.html','utf8')
+  const topLinks = home.match(/<header[\s\S]*?<nav[^>]*>([\s\S]*?)<\/nav>/)[1]
+  assert.doesNotMatch(topLinks,/教程/)
+  assert.match(topLinks,/\.\/使用说明\.html/)
   const navigation = home.split('<nav aria-label="文档树">')[1].split('</nav>')[0]
   assert.deepEqual([...navigation.matchAll(/href="\.\/(.*?)\.html"/g)].map(m => m[1]),
     ['教程/入门/起步','教程/入门/使用说明','使用说明','AAA'])
@@ -132,7 +150,7 @@ test('编辑、导出与整站发布', {timeout:60000}, async t => {
     assert.ok(nested.includes('../../fonts/daxot/' + font))
     const response = await fetch(base + '/site/fonts/daxot/' + font)
     assert.equal(response.headers.get('content-type'),'font/woff2')
-    assert.deepEqual(Buffer.from(await response.arrayBuffer()),await readFile('templates/fonts/daxot/' + font))
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()),await readFile('templates/_includes/common/fonts/daxot/' + font))
   }
   assert.ok((await (await fetch(base + '/site/index.html')).text()).includes('./教程/入门/使用说明.html'))
   const original = '教程/入门/使用说明'
@@ -207,7 +225,7 @@ test('编辑、导出与整站发布', {timeout:60000}, async t => {
     assert.ok((await (await post(action + '?id=webp',markdown)).text()).includes(embedded))
   assert.equal((await post('doc?id=webp',markdown)).status,200)
   assert.equal((await post('build')).status,200)
-  assert.ok((await readFile(cwd + '/_site/webp.html','utf8')).includes(embedded))
+  assert.ok((await readFile(cwd + '/_site/preview/webp.html','utf8')).includes(embedded))
 
   const relocate = (parent,from,destination,extra={}) => post('tree?id=' + encodeURIComponent(parent),
     JSON.stringify({from,destination,position:'inside',...extra}))
@@ -234,7 +252,7 @@ test('编辑、导出与整站发布', {timeout:60000}, async t => {
   assert.equal((await relocate('B/A','webp.md','B')).status,400)
   assert.equal(await readFile(cwd + '/docs/B/webp.md','utf8'),'keep')
   assert.equal((await post('build')).status,200)
-  assert.ok((await readFile(cwd + '/_site/B/A/webp.html','utf8')).includes(embedded))
+  assert.ok((await readFile(cwd + '/_site/preview/B/A/webp.html','utf8')).includes(embedded))
   assert.equal((await relocate('B/A','webp.md','')).status,200)
   assert.equal((await index()).children.at(-1).isHidden,true)
   assert.equal(await readFile(cwd + '/docs/webp.md','utf8'),markdown)
@@ -299,6 +317,71 @@ test('编辑、导出与整站发布', {timeout:60000}, async t => {
   assert.equal((await index()).children.at(-1).titles.en,'First guide')
   assert.equal((await file('delete','guide','guide')).status,200)
   assert.equal((await fetch(base + '/api/doc?id=guide&locale=en')).status,404)
+  await post('build')
+  const makeSite = (path,siteId,site={},isSite=true) => post('properties?id='+path,
+    JSON.stringify({kind:'folder',siteId,isSite,site}))
+  const alpha = {name:'Alpha Docs',theme:'manual',watch:true,homepage:'welcome',
+    i18n:{enabled:true},navigation:[{type:'doc',target:'welcome',title:{en:'Start here'}}]}
+  await folder('mkdir','','one')
+  await folder('mkdir','','two')
+  await folder('mkdir','one','child')
+  await post('doc?id=one/welcome&create','# AlphaIntro\n## Setup\nFirst\n## Setup\nLast')
+  await post('doc?id=one/welcome&locale=en&create','# EnglishOnly')
+  await post('doc?id=one/secret&create','# HiddenOnly')
+  await post('properties?id=one/secret',JSON.stringify({isHidden:true}))
+  await post('doc?id=two/start&create','# BetaIntro')
+  assert.equal((await makeSite('one','alpha',alpha)).status,200)
+  assert.equal((await makeSite('two','alpha')).status,400)
+  assert.equal((await makeSite('one/child','nested')).status,400)
+  assert.equal((await makeSite('two','beta',{watch:true})).status,200)
+  assert.equal((await relocate('','one','two')).status,400)
+  // 等待两个新站点首次自动构建完成，避免把初始化任务计入后续改动。
+  for (let i=0;i<120;i++) {
+    const status=await (await fetch(base+'/api/status')).json()
+    if (status.alpha?.time && status.beta?.time) break
+    await new Promise(resolve=>setTimeout(resolve,100))
+  }
+  assert.equal((await post('build?id=all')).status,200)
+  const pageAt = async path => (await fetch(base+path)).text()
+  const alphaHome = await pageAt('/sites/alpha/')
+  assert.match(alphaHome,/AlphaIntro/)
+  assert.match(alphaHome,/Alpha Docs/)
+  assert.doesNotMatch(alphaHome,/BetaIntro/)
+  assert.match(alphaHome,/class="doc-search"/)
+  assert.match(alphaHome,/id="search-setup-2"/)
+  assert.doesNotMatch(await pageAt('/site/'),/doc-search|search\.js/)
+  assert.equal((await fetch(base+'/site/search.js')).status,404)
+  assert.equal((await fetch(base+'/sites/alpha/search.js')).status,200)
+  const zhIndex = await pageAt('/sites/alpha/search/zh-CN.js')
+  assert.match(zhIndex,/welcome.html#search-setup-2","text":"Last"/)
+  assert.doesNotMatch(zhIndex,/BetaIntro|HiddenOnly|EnglishOnly/)
+  const enIndex = await pageAt('/sites/alpha/search/en.js')
+  assert.match(enIndex,/EnglishOnly/)
+  assert.doesNotMatch(enIndex,/AlphaIntro|HiddenOnly/)
+  assert.equal((await fetch(base+'/sites/beta/search/en.js')).status,404)
+  assert.match(await pageAt('/sites/alpha/en/welcome.html'),/Start here/)
+  assert.equal((await fetch(base+'/sites/alpha/one/welcome.html')).status,404)
+  assert.match(await pageAt('/sites/beta/start.html'),/BetaIntro/)
+  assert.equal((await fetch(base+'/sites/beta/en/index.html')).status,404)
+  const betaTime = async () => (await (await fetch(base+'/api/status')).json()).beta.time
+  const stamp = await betaTime()
+  await writeFile(cwd+'/docs/one/welcome.md','# WatchAlpha')
+  await waitForPage('one/welcome','WatchAlpha')
+  for (let i=0;i<60 && !(await pageAt('/sites/alpha/')).includes('WatchAlpha');i++)
+    await new Promise(resolve=>setTimeout(resolve,100))
+  assert.match(await pageAt('/sites/alpha/'),/WatchAlpha/)
+  assert.match(await pageAt('/sites/alpha/search/zh-CN.js'),/WatchAlpha/)
+  assert.equal(await betaTime(),stamp)
+  assert.equal((await makeSite('one','alpha',{...alpha,watch:false})).status,200)
+  await writeFile(cwd+'/docs/one/welcome.md','# ManualOnly')
+  await waitForPage('one/welcome','ManualOnly')
+  assert.doesNotMatch(await pageAt('/sites/alpha/'),/ManualOnly/)
+  assert.equal((await post('build?id=alpha')).status,200)
+  assert.match(await pageAt('/sites/alpha/'),/ManualOnly/)
+  assert.equal(await betaTime(),stamp)
+  assert.equal((await makeSite('one','alpha',{},false)).status,200)
+  assert.equal((await post('build?id=alpha')).status,400)
+  assert.equal((await fetch(base+'/sites/alpha/')).status,404)
   await post('build')
 })
 

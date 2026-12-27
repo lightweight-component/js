@@ -5,6 +5,7 @@ pagination:
   alias: doc
 permalink: "{{ doc.path }}.html"
 ---
+{% set site = documents.site %}
 {% set edition = documents.editions[doc.locale] %}
 {% set t = edition.t %}
 {% set content = doc.body %}
