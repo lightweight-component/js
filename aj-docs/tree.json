@@ -47,7 +47,35 @@
       "kind": "folder",
       "id": "aj-framework",
       "title": "aj-framework",
-      "children": []
+      "children": [
+        {
+          "kind": "doc",
+          "id": "aj-framework/简介",
+          "title": "简介.md",
+          "isHidden": false
+        },
+        {
+          "kind": "folder",
+          "id": "aj-framework/aj-spring-base",
+          "title": "aj-spring-base",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-framework/aj-spring-base/简介",
+              "title": "简介.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-framework/aj-spring-base/其他功能模块",
+              "title": "其他功能模块.md",
+              "isHidden": false
+            }
+          ]
+        }
+      ],
+      "siteId": "aj-framework",
+      "isSite": true
     },
     {
       "kind": "folder",

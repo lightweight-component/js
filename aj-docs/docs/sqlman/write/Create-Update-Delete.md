@@ -12,6 +12,8 @@ layout: layouts/default.njk
 
 # 数据的创建、更新和删除
 
+如果不通过实体，那么原生的 SQL 语句也是支持的。
+
 ## 插入记录
 
 执行 `INSERT` 时使用 `create(params).execute(...)`：

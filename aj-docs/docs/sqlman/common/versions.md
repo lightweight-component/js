@@ -12,8 +12,9 @@ layout: layouts/default.njk
 
 # 版本发布说明
 
-### v2.5 (当前版本)
+### v2.6 (当前版本)
 
+- 加入 `javax.servlet-api` 依赖，使分页功能可在 Java 8 下使用
 - 丰富了 NULL 值的标记
 - 优化文档
 

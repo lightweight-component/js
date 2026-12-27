@@ -65,3 +65,8 @@ PageResult<Map<String, Object>> page = new Action(conn, sql).query(params).pageB
 ```
 
 基于请求的分页默认每页 12 条记录。
+
+request 支持 Java 的`javax.*`及更新的`jakarta.*`。
+
+- javax.servlet.http.HttpServletRequest
+- jakarta.servlet.http.HttpServletRequest

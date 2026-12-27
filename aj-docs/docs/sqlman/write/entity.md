@@ -12,9 +12,9 @@ layout: layouts/default.njk
 
 # 实体写入
 
-实体操作会根据 JavaBean 或 `Map` 生成带参数的 INSERT、UPDATE 或 DELETE SQL。查询仍然使用明确的 SQL，并可以把结果映射成 JavaBean。
+实体操作会根据 JavaBean 或 `Map` 生成带参数的 INSERT、UPDATE 或 DELETE SQL。我们第一个的约定，就是实体字段名称即是数据库里面的字段名称，除非使用`@Column`注解进行映射。
 
-当写操作的时候，我们更推荐使用此方式而不是手写冗长的 SQL（INSERT、UPDATE）语句。
+当写操作的时候，我们更推荐使用此方式而不是手写冗长的 SQL（INSERT、UPDATE）语句。而当查询的时候，仍然使用明确的 SQL，并可以把结果映射成 JavaBean。所谓“半 ORM”，即是如此。
 
 ## 插入 Map
 

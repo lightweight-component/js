@@ -12,8 +12,9 @@ layout: layouts/default.njk
 
 # Release History
 
-### v2.5 (Current)
+### v2.6 (Current)
 
+- Added the `javax.servlet-api` dependency so pagination works with Java 8.
 - Enriched NULL value markers.
 - Improved the documentation.
 
