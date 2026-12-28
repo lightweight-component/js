@@ -1,0 +1,20 @@
+<nav @scroll="$emit('hide')">
+  <Tree :data="nodes" :select-node="false" @on-toggle-expand="$emit('toggle',$event)">
+    <template #title="{ data }">
+      <span class="node" :class="{ active: data.kind === 'doc' && id === data.id }"
+            :draggable="!!data.id && !busy" :data-drop="drop?.node === data ? drop.position : null"
+            @dragstart="beginDrag($event, data)" @dragend="clearDrag"
+            @dragover="dragOver($event, data)" @dragleave="dragLeave($event, data)"
+            @drop="reorder($event, data)" @contextmenu.prevent.stop="$emit('menu',$event,data)">
+        <span v-if="data.id" class="grip" title="拖到文件夹中间移入，拖到节点上方或下方排序" aria-hidden="true">⠿</span>
+        <button class="node-name" :title="data.kind === 'doc' ? data.title.replace(/\.md$/i, '') : data.title" :disabled="busy" @click.stop="$emit('select',data)">
+          <Icon :type="nodeIcon(data)" />
+          {{ data.kind === 'doc' ? data.title.replace(/\.md$/i, '') : data.title }}
+          <small v-if="data.isHidden" class="hidden-note" title="发布目录中隐藏，仍可通过链接访问">已隐藏</small>
+        </button>
+        <button class="more" :title="data.kind === 'folder' ? '目录操作' : '文档操作'"
+                :aria-label="data.title + '操作'" @click.stop="$emit('menu',$event,data)">⋯</button>
+      </span>
+    </template>
+  </Tree>
+</nav>

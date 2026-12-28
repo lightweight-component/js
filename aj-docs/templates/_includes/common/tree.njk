@@ -3,7 +3,7 @@
   {% for node in nodes %}
   <li>
     {% if node.children %}
-    <details open>
+    <details open data-folder="{{ node.id | escape }}">
       <summary>{{ node.title | escape }}</summary>
       {{ branch(node.children, current, prefix) }}
     </details>

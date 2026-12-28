@@ -234,7 +234,700 @@
       "kind": "folder",
       "id": "aj-utils",
       "title": "aj-utils",
-      "children": []
+      "children": [
+        {
+          "kind": "doc",
+          "id": "aj-utils/overview",
+          "title": "overview.md",
+          "isHidden": false
+        },
+        {
+          "kind": "folder",
+          "id": "aj-utils/aj-util",
+          "title": "aj-util",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-util/overview",
+              "title": "overview.md",
+              "isHidden": false
+            },
+            {
+              "kind": "folder",
+              "id": "aj-utils/aj-util/common",
+              "title": "common",
+              "children": [
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/common/JsonUtil",
+                  "title": "JsonUtil.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "JsonUtil",
+                    "en": "JsonUtil"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/common/Base64Utils",
+                  "title": "Base64Utils.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "Base64Utils",
+                    "en": "Base64Utils"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/common/StringBytes",
+                  "title": "StringBytes.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "StringBytes",
+                    "en": "StringBytes"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/common/ConvertBasicValue",
+                  "title": "ConvertBasicValue.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "ConvertBasicValue",
+                    "en": "ConvertBasicValue"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/common/HashHelper",
+                  "title": "HashHelper.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "HashHelper",
+                    "en": "HashHelper"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/common/MapTool",
+                  "title": "MapTool.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "MapTool",
+                    "en": "MapTool"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/common/ObjectHelper",
+                  "title": "ObjectHelper.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "ObjectHelper",
+                    "en": "ObjectHelper"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/common/RandomTools",
+                  "title": "RandomTools.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "RandomTools",
+                    "en": "RandomTools"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/common/RegExpHelper",
+                  "title": "RegExpHelper.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "RegExpHelper",
+                    "en": "RegExpHelper"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/common/StrUtil",
+                  "title": "StrUtil.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "StrUtil",
+                    "en": "StrUtil"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/common/UrlCodec",
+                  "title": "UrlCodec.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "UrlCodec",
+                    "en": "UrlCodec"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/common/XmlHelper",
+                  "title": "XmlHelper.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "XmlHelper",
+                    "en": "XmlHelper"
+                  }
+                }
+              ],
+              "titles": {
+                "zh-CN": "常用模块",
+                "en": "Common"
+              }
+            },
+            {
+              "kind": "folder",
+              "id": "aj-utils/aj-util/date",
+              "title": "date",
+              "children": [
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/date/intro",
+                  "title": "intro.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "简介",
+                    "en": "Introduction"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/date/convert",
+                  "title": "convert.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "万能日期类型转换",
+                    "en": "Date Converter"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/date/formatter",
+                  "title": "formatter.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "日期格式化",
+                    "en": "Date Formatter"
+                  }
+                }
+              ],
+              "titles": {
+                "zh-CN": "日期处理",
+                "en": "Date Handling"
+              }
+            },
+            {
+              "kind": "folder",
+              "id": "aj-utils/aj-util/reflect",
+              "title": "reflect",
+              "children": [
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/reflect/Methods",
+                  "title": "Methods.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "Methods",
+                    "en": "Methods"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/reflect/Types",
+                  "title": "Types.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "Types",
+                    "en": "Types"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/reflect/Clazz",
+                  "title": "Clazz.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "Clazz",
+                    "en": "Clazz"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/reflect/NewInstance",
+                  "title": "NewInstance.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "NewInstance",
+                    "en": "NewInstance"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/reflect/Fields",
+                  "title": "Fields.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "Fields",
+                    "en": "Fields"
+                  }
+                }
+              ],
+              "titles": {
+                "zh-CN": "反射",
+                "en": "Reflection"
+              }
+            },
+            {
+              "kind": "folder",
+              "id": "aj-utils/aj-util/io",
+              "title": "io",
+              "children": [
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/io/FileHelper",
+                  "title": "FileHelper.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "FileHelper",
+                    "en": "FileHelper"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/io/ResourceHelper",
+                  "title": "ResourceHelper.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "ResourceHelper",
+                    "en": "ResourceHelper"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/io/DataIO",
+                  "title": "DataIO.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "DataReader/DataWriter",
+                    "en": "DataReader/DataWriter"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/io/ZipHelper",
+                  "title": "ZipHelper.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "ZipHelper",
+                    "en": "ZipHelper"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/io/UnzipHelper",
+                  "title": "UnzipHelper.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "UnzipHelper",
+                    "en": "UnzipHelper"
+                  }
+                }
+              ],
+              "titles": {
+                "zh-CN": "输入与输出",
+                "en": "I/O"
+              }
+            },
+            {
+              "kind": "folder",
+              "id": "aj-utils/aj-util/cryptography",
+              "title": "cryptography",
+              "children": [
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/cryptography/intro",
+                  "title": "intro.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "简介",
+                    "en": "Introduction"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/cryptography/flow",
+                  "title": "flow.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "基本流程",
+                    "en": "Basic Flow"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/cryptography/Cryptography",
+                  "title": "Cryptography.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "对称加密",
+                    "en": "Symmetric encryption"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/cryptography/Rsa",
+                  "title": "Rsa.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "RSA",
+                    "en": "RSA"
+                  }
+                }
+              ],
+              "titles": {
+                "zh-CN": "加密与解密",
+                "en": "Cryptography"
+              }
+            },
+            {
+              "kind": "folder",
+              "id": "aj-utils/aj-util/misc",
+              "title": "misc",
+              "children": [
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/misc/jackson3",
+                  "title": "jackson3.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "升级到 Jackson3",
+                    "en": "Working with Jackson3"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/misc/Logging",
+                  "title": "Logging.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "日志工具",
+                    "en": "Logging utilities"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-util/misc/contact",
+                  "title": "contact.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "联系",
+                    "en": "Contact"
+                  }
+                }
+              ],
+              "titles": {
+                "zh-CN": "其他",
+                "en": "Miscellaneous"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "folder",
+          "id": "aj-utils/aj-http",
+          "title": "aj-http",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-http/overview",
+              "title": "overview.md",
+              "isHidden": false
+            },
+            {
+              "kind": "folder",
+              "id": "aj-utils/aj-http/http_request",
+              "title": "http_request",
+              "children": [
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-http/http_request/Base",
+                  "title": "Base.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "生命周期与响应",
+                    "en": "Lifecycle and Responses"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-http/http_request/Get",
+                  "title": "Get.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "HTTP 方法辅助类",
+                    "en": "HTTP Method Helpers"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-http/http_request/Transfer",
+                  "title": "Transfer.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "上传与下载",
+                    "en": "Uploads and Downloads"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-http/http_request/ProxySecurity",
+                  "title": "ProxySecurity.md",
+                  "isHidden": false,
+                  "titles": {
+                    "zh-CN": "代理、流与 TLS",
+                    "en": "Proxy, Streams and TLS"
+                  }
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-utils/aj-http/http_request/advanced-usage",
+                  "title": "advanced-usage.md",
+                  "isHidden": true
+                }
+              ],
+              "titles": {
+                "zh-CN": "HTTP 请求",
+                "en": "HTTP Requests"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "folder",
+          "id": "aj-utils/aj-s3client",
+          "title": "aj-s3client",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-s3client/overview",
+              "title": "overview.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-s3client/signature-v4",
+              "title": "signature-v4.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "Signature Version 4",
+                "en": "Signature Version 4"
+              }
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-s3client/signature-v2",
+              "title": "signature-v2.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "Signature Version 2",
+                "en": "Signature Version 2"
+              }
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-s3client/factories",
+              "title": "factories.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "厂商 Factory",
+                "en": "Provider factories"
+              }
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-s3client/api",
+              "title": "api.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "API 与限制",
+                "en": "API and limitations"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "folder",
+          "id": "aj-utils/aj-ftp",
+          "title": "aj-ftp",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-ftp/overview",
+              "title": "overview.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-ftp/upload",
+              "title": "upload.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "上传文件",
+                "en": "Upload files"
+              }
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-ftp/download",
+              "title": "download.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "下载文件",
+                "en": "Download files"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "folder",
+          "id": "aj-utils/aj-json",
+          "title": "aj-json",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-json/overview",
+              "title": "overview.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-json/parse",
+              "title": "parse.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "动手解析 JSON",
+                "en": "Parse your first JSON"
+              }
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-json/how-it-works",
+              "title": "how-it-works.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "解析器如何工作",
+                "en": "How the parser works"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "folder",
+          "id": "aj-utils/aj-image",
+          "title": "aj-image",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-image/overview",
+              "title": "overview.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-image/composition",
+              "title": "composition.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "图片合成",
+                "en": "Image composition"
+              }
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-image/tutorial",
+              "title": "tutorial.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "合成教程与完整示例",
+                "en": "Composition tutorial and examples"
+              }
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-image/utilities",
+              "title": "utilities.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "图片工具与输出",
+                "en": "Image utilities and output"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "folder",
+          "id": "aj-utils/aj-qrcode",
+          "title": "aj-qrcode",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-qrcode/overview",
+              "title": "overview.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-qrcode/getting-started",
+              "title": "getting-started.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "快速开始",
+                "en": "Getting started"
+              }
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-qrcode/rendering",
+              "title": "rendering.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "PNG 与 SVG 渲染",
+                "en": "PNG and SVG rendering"
+              }
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-qrcode/segments",
+              "title": "segments.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "文本、字节与分段",
+                "en": "Text, bytes, and segments"
+              }
+            },
+            {
+              "kind": "doc",
+              "id": "aj-utils/aj-qrcode/advanced",
+              "title": "advanced.md",
+              "isHidden": false,
+              "titles": {
+                "zh-CN": "高级编码与限制",
+                "en": "Advanced encoding and limits"
+              }
+            }
+          ]
+        }
+      ],
+      "siteId": "aj-utils",
+      "isSite": true
     }
   ]
 }

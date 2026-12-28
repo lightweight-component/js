@@ -1,6 +1,9 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { mkdirSync,watchFile } from 'node:fs'
+import { createWriteStream,mkdirSync,watchFile } from 'node:fs'
+import { readdir } from 'node:fs/promises'
+import { pipeline } from 'node:stream/promises'
+import { ZipFile } from 'yazl'
 import { watch } from 'chokidar'
 import { tree } from './library.js'
 import { readConfig } from './i18n.js'
@@ -42,13 +45,42 @@ function enqueue(id) {
   return job
 }
 
-export async function publish(target='preview') {
+export async function publish(target='preview',archivePath) {
   const ids=siteFolders(tree()).map(node=>node.siteId)
   if (target!=='preview' && target!=='all' && !ids.includes(target)) invalid('未启用该网站')
+  if (archivePath && target==='all') invalid('请选择一个网站下载')
   const jobs=target==='all' ? ids : [target]
-  const results=await Promise.allSettled(jobs.map(enqueue))
+  const builds=jobs.map(enqueue)
+  if (archivePath) {
+    // Keep the output directory stable until the archive is complete.
+    const archive=queue.then(async ()=>{
+      await builds[0]
+      await packSite(target,archivePath)
+    })
+    queue=archive.catch(()=>{})
+    return archive
+  }
+  const results=await Promise.allSettled(builds)
   const failed=results.find(r=>r.status==='rejected')
   if (failed) invalid(failed.reason.message)
+}
+
+async function packSite(target,archivePath) {
+  const root='_site/'+target+'/'
+  const files=[]
+  async function collect(prefix) {
+    for (const entry of await readdir(root+prefix,{withFileTypes:true})) {
+      const path=prefix+entry.name
+      if (entry.isDirectory()) await collect(path+'/')
+      else if (entry.isFile()) files.push(path)
+    }
+  }
+  await collect('')
+  const zip=new ZipFile()
+  zip.on('error',error=>zip.outputStream.destroy(error))
+  for (const path of files) zip.addFile(root+path,path)
+  zip.end()
+  await pipeline(zip.outputStream,createWriteStream(archivePath,{flags:'wx'}))
 }
 
 function flush() {

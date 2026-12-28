@@ -134,7 +134,9 @@ section{height:65dvh}
 .bar{height:44px}
 }
 .build-picker{position:relative}
-.build-menu{position:absolute;z-index:40;right:0;top:40px;width:268px;max-height:70vh;overflow:auto;background:var(--panel,white);border:var(--line);box-shadow:0 6px 24px #162e4e24;border-radius:9px;padding:8px}
+.build-menu{position:absolute;z-index:40;right:0;top:40px;width:360px;max-height:70vh;overflow:auto;background:var(--panel,white);border:var(--line);box-shadow:0 6px 24px #162e4e24;border-radius:9px;padding:8px}
+.build-menu>div:first-child{border:0;padding:0 8px 0 0;justify-content:space-between}
+.build-menu>div>:not(a){flex-shrink:0}
 .build-menu>.ivu-btn{display:block;width:100%;text-align:left}
 .build-menu>div{display:flex;align-items:center;gap:10px;border-top:var(--line);padding:10px 8px}
 .build-menu a{margin-right:auto;overflow-wrap:anywhere}

@@ -137,7 +137,7 @@ export function pages() {
       if (node.kind === 'folder') {
         const label = title || node.title
         const children = node.children.map(child => item(child, [...folders,label])).filter(Boolean)
-        if (children.length) return {title:label, children, href:children[0].href}
+        if (children.length) return {id:node.id, title:label, children, href:children[0].href}
         return
       }
       let source, missing = false

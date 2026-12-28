@@ -1,7 +1,7 @@
 ---
 title: Quick Start
-subTitle: SqlMan 2.0
-description: Install SqlMan 2.0, connect to a database, and run the first parameterized JDBC query.
+subTitle: SqlMan 2.7
+description: Install SqlMan 2.7, connect to a database, and run the first parameterized JDBC query.
 date: 2026-07-29
 tags:
   - SqlMan
@@ -20,7 +20,7 @@ SqlMan requires Java 8 or later. Add the library and the JDBC driver for your da
 <dependency>
     <groupId>com.ajaxjs</groupId>
     <artifactId>sqlman</artifactId>
-    <version>2.6</version>
+    <version>2.7</version>
 </dependency>
 ```
 

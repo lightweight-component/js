@@ -1,0 +1,91 @@
+<Drawer :title="properties?.fields.kind === 'folder' ? '目录属性' : '文档属性'" :model-value="!!properties" :width="editingSite ? 490 : 380" class-name="doc-drawer"
+        :mask-closable="false" :closable="!busy" @on-close="$emit('close')">
+  <form v-if="properties" class="doc-properties" @submit.prevent="$emit('save')">
+    <div>
+      <h3>{{ properties.title }}</h3>
+      <small>docs/{{ properties.id }}{{ properties.fields.kind === 'doc' ? '.md' : '/' }}</small>
+    </div>
+    <fieldset v-if="multilingual || editingSite?.i18n.enabled">
+      <legend>网站目录标题</legend>
+      <label v-for="lang in languages" :key="lang.code" class="title-field">{{ lang.name }}
+        <Input v-model="properties.fields.titles[lang.code]" :maxlength="150" placeholder="留空使用默认标题" />
+      </label>
+    </fieldset>
+    <fieldset v-if="editingSite" class="site-form">
+      <legend>独立网站</legend>
+      <div class="property-row">作为独立网站<Switch v-model="properties.fields.isSite" aria-label="作为独立网站" /></div>
+      <small v-if="!properties.fields.isSite">全局预览仍包含该目录。关闭后保留已有配置与构建文件。</small>
+      <template v-else>
+        <div class="language-tabs">
+          <button v-for="tab in ['基本设置','品牌','顶部导航','语言']" type="button" :aria-selected="tab===panel" @click="panel=tab">{{ tab }}</button>
+        </div>
+        <template v-if="panel==='基本设置'">
+          <label>网站标识<Input v-model="properties.fields.siteId" :disabled="properties.locked" placeholder="例如 sqlman，保存后固定" /></label>
+          <small>输出到 _site/{{ properties.fields.siteId }}/
+            <a v-if="properties.locked" :href="'/sites/'+properties.fields.siteId+'/'" target="_blank" rel="noopener">查看已构建版本 ↗</a>
+          </small>
+          <label>网站名称<Input v-model="editingSite.name" /></label>
+          <label v-for="lang in languages">{{ lang.name }}页面描述<Input v-model="editingSite.description[lang.code]" placeholder="会与每篇文档的 description 合并" /></label>
+          <label v-for="lang in languages">{{ lang.name }}网站关键字<Input v-model="editingSite.keywords[lang.code]" placeholder="逗号分隔，会与文档 tags 合并" /></label>
+          <label class="property-row">页面模板<select v-model="editingSite.theme"><option v-for="t in themes" :value="t.id">{{ t.name }}</option></select></label>
+          <label class="property-row">首页<select v-model="editingSite.homepage">
+            <option value="">文档目录</option><option v-for="doc in properties.choices" :value="doc">{{ doc }}</option>
+          </select></label>
+          <label>网站地址（可选）<Input v-model="editingSite.url" placeholder="https://example.com/" /></label>
+          <div class="property-row">自动监听构建<Switch v-model="editingSite.watch" aria-label="网站自动监听" /></div>
+        </template>
+        <template v-if="panel==='品牌'">
+          <label class="property-row">主题色<input type="color" v-model="editingSite.primaryColor"></label>
+          <div v-for="key in ['logo','favicon']" class="property-row">
+            {{ key==='logo' ? 'Logo' : '站点图标' }}
+            <input type="file" accept=".png,.jpeg,.jpg,.webp,.gif,.ico" @change="readBrand($event,key)">
+            <img v-if="editingSite[key]" :src="brandPreview(editingSite[key])" :alt="key">
+            <Button v-if="editingSite[key]" size="small" @click="editingSite[key]=''">清除</Button>
+          </div>
+          <small>每张图片最大 1 MB。</small>
+        </template>
+        <template v-if="panel==='顶部导航'">
+          <div v-for="(link,i) in editingSite.navigation" class="nav-entry">
+            <div class="property-row">
+              <select v-model="link.type"><option value="home">首页</option><option value="doc">站内文档</option><option value="external">外部链接</option></select>
+              <label><input type="checkbox" v-model="link.newWindow"> 新窗口</label>
+              <Button size="small" :disabled="!i" @click="moveLink(i,i-1)">上移</Button>
+              <Button size="small" :disabled="i===editingSite.navigation.length-1" @click="moveLink(i,i+1)">下移</Button>
+              <Button size="small" @click="editingSite.navigation.splice(i,1)">删除</Button>
+            </div>
+            <label v-if="link.type==='doc'" class="property-row">目标文档<select v-model="link.target">
+              <option value="">请选择</option><option v-for="doc in properties.choices" :value="doc">{{ doc }}</option>
+            </select></label>
+            <Input v-if="link.type==='external'" v-model="link.url" placeholder="https://example.com/" />
+            <div class="property-row"><Input v-model="link.title['zh-CN']" placeholder="中文标题" /><Input v-model="link.title.en" placeholder="英文标题" /></div>
+          </div>
+          <Button icon="md-add" @click="addLink">添加导航链接</Button>
+        </template>
+        <template v-if="panel==='语言'">
+          <div class="property-row">启用中英文版本<Switch v-model="editingSite.i18n.enabled" aria-label="网站中英文版本" /></div>
+          <template v-if="editingSite.i18n.enabled">
+            <label class="property-row">默认语言<select v-model="editingSite.i18n.defaultLocale">
+              <option v-for="lang in languages" :value="lang.code">{{ lang.name }}</option>
+            </select></label>
+            <label class="property-row">未翻译的英文页面<select v-model="editingSite.i18n.fallback">
+              <option value="default">显示中文原文</option><option value="hide">隐藏未翻译页面</option><option value="notice">只显示待翻译提示</option>
+            </select></label>
+          </template>
+        </template>
+      </template>
+    </fieldset>
+    <fieldset v-if="properties.fields.kind === 'doc'">
+      <legend>发布设置</legend>
+      <div class="property-row">
+        <span id="hidden-label">从发布目录中隐藏</span>
+        <Switch v-model="properties.fields.isHidden" aria-labelledby="hidden-label" :disabled="busy" />
+      </div>
+      <small>重新发布后生效。隐藏的文档仍会生成 HTML，知道链接的人可以直接访问。</small>
+    </fieldset>
+    <p v-if="error" role="alert" class="danger">{{ error }}</p>
+    <div class="property-actions">
+      <Button :disabled="busy" html-type="button" @click="$emit('close')">取消</Button>
+      <Button type="primary" html-type="submit" :loading="busy">保存属性</Button>
+    </div>
+  </form>
+</Drawer>

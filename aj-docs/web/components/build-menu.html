@@ -1,0 +1,18 @@
+<div class="build-picker" @click.stop>
+  <Button type="primary" icon="md-cloud-upload" :disabled="busy" @click="$emit('update:open', !open)">构建发布 ▾</Button>
+  <div v-if="open" class="build-menu">
+    <div>
+      <Button type="text" @click="$emit('publish','preview')">构建全局预览</Button>
+      <Button size="small" icon="md-download" @click="$emit('publish','preview',true)">下载 ZIP</Button>
+    </div>
+    <Button v-if="activeTarget !== 'preview'" type="text" @click="$emit('publish',activeTarget)">构建当前网站 · {{ activeTarget }}</Button>
+    <Button v-if="sites.length" type="text" @click="$emit('publish','all')">构建所有独立网站</Button>
+    <small v-else>右键目录，打开目录属性以启用独立网站。</small>
+    <div v-for="item in sites" :key="item.siteId">
+      <a :href="'/sites/'+item.siteId+'/'" target="_blank" rel="noopener">{{ item.siteId }} ↗</a>
+      <small :title="buildState[item.siteId]?.error">{{ buildState[item.siteId]?.state }}</small>
+      <Button size="small" @click="$emit('publish',item.siteId)">构建</Button>
+      <Button size="small" icon="md-download" @click="$emit('publish',item.siteId,true)">下载 ZIP</Button>
+    </div>
+  </div>
+</div>

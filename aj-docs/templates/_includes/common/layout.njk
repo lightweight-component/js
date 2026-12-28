@@ -1,15 +1,16 @@
 {% from "common/tree.njk" import branch %}
 <!doctype html>
-<html lang="{{ doc.locale }}" data-site="{{ site.id }}">
+<html lang="{{ doc.locale }}" data-site="{{ site.id }}" data-root="{{ doc.prefix }}" data-page="{{ doc.path | escape }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ doc.title | escape }} · {{ site.name | escape }}</title>
   {% if doc.description %}<meta name="description" content="{{ doc.description | escape }}">{% endif %}
   {% if doc.keywords %}<meta name="keywords" content="{{ doc.keywords | escape }}">{% endif %}
-  {% if site.favicon %}<link rel="icon" href="{{ site.favicon }}">{% endif %}
+  {% if site.favicon %}<link rel="icon" href="{{ doc.assets }}{{ site.favicon }}">{% endif %}
   {% if site.url %}<link rel="canonical" href="{{ site.url | escape }}/{{ doc.path }}.html">{% endif %}
   <script src="{{ doc.assets }}site.js"></script>
+  <script defer src="{{ doc.assets }}navigation.js"></script>
   {% if site.id %}<script defer src="{{ doc.assets }}search.js"></script>{% endif %}
   <script src="{{ doc.assets }}highlight.js"></script>
   <script async src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/highlight.min.js"></script>
@@ -37,7 +38,7 @@
       </button>
       {% block brand %}
       <a class="brand" href="{{ doc.prefix }}index.html">
-        {% if site.logo %}<img src="{{ site.logo }}" alt="" style="margin-right:10px" />{% elif not site.id %}<b>AJ</b>{% endif %}
+        {% if site.logo %}<img src="{{ doc.assets }}{{ site.logo }}" alt="" style="margin-right:10px" />{% elif not site.id %}<b>AJ</b>{% endif %}
         <span>{% if site.id %}{{ site.name | escape }}{% else %}Docs{% endif %}</span>
       </a>
       {% endblock %}
@@ -73,13 +74,13 @@
   <div class="wrap columns">
     <aside>
       {% if site.id %}<div class="search-panel">{% include "common/search.njk" %}{% endif %}
-      <details class="catalog" open>
+      <details class="catalog" data-folder="/" open>
         <summary>{{ t.catalog }}</summary>
         <nav aria-label="{{ t.tree }}">{{ branch(edition.navigation, doc.id, doc.prefix) }}</nav>
       </details>
       {% if site.id %}</div>{% endif %}
     </aside>
-    <main>
+    <main tabindex="-1">
       {% block contentArea %}
       {% if doc.id == 'index' and not doc.homeArticle %}
       <section class="overview">

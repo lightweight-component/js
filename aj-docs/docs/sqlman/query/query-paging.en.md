@@ -54,15 +54,29 @@ PageResult<Map<String, Object>> page = new Action(conn, "SELECT * FROM shop_addr
                 .query(1).pageByStartLimit(0, 20);
 ```
 
-## Read pagination from an HTTP request
+## Read pagination parameters from a request or map
 
-The servlet overloads recognize:
+As of SqlMan 2.7, replace `pageByPageNo(request)` with `pageByPageNo(request::getParameter)` and recompile. The same change applies to `pageByStartLimit`. Both Servlet namespaces work without adding a Servlet dependency to SqlMan.
 
-- Offset mode: `start` or `offset`; page size: `pageSize`, `rows`, or `limit`.
-- Page-number mode: `pageNo` or `page`; page size: `pageSize`, `rows`, or `limit`.
+The lookup is a `Function<String, String>` that returns `null` for missing names. Each example below assumes a query ordered by a stable key.
 
 ```java
-PageResult<Map<String, Object>> page = new Action(conn, sql).query(params).pageByPageNo(request);
+PageResult<Map<String, Object>> page = new Action(conn, sql)
+        .query().pageByPageNo(request::getParameter);
+
+Map<String, String> params = new HashMap<>();
+params.put("offset", "20");
+params.put("limit", "10");
+PageResult<Address> addresses = new Action(conn, sql)
+        .query().pageByStartLimit(params::get, Address.class);
 ```
 
-The default page size for request-based pagination is 12.
+SqlMan uses the first non-null value in each row, from left to right.
+
+| Parameter | Names in priority order | Default |
+| --- | --- | --- |
+| Offset | `start`, `offset` | 0 |
+| Page number | `pageNo`, `page` | 1 |
+| Page size | `pageSize`, `rows`, `limit` | 12 |
+
+Page size must be between 1 and 500. To detect the mode, call `PageQuery.autoDetectPageWay(request::getParameter)`. An explicit offset, including zero, takes priority over a page number.

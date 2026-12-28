@@ -74,8 +74,27 @@ function url(value) {
   return str
 }
 
-function picture(value) {
+const brandTypes={png:'image/png',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',ico:'image/x-icon'}
+const brandKeys=['logo','favicon']
+
+export function brandType(path) {
+  const match=/^assets\/(?:logo|favicon)\.(png|jpeg|gif|webp|ico)$/.exec(path)
+  return match && brandTypes[match[1]]
+}
+
+export function brandFile(id,path) {
+  configPath(id)
+  if (!brandType(path)) invalid('品牌图片路径无效')
+  const dir='sites/'+id+'/assets'
+  const file='sites/'+id+'/'+path
+  if (!lstatSync(dir,{throwIfNoEntry:false})?.isDirectory() ||
+      !lstatSync(file,{throwIfNoEntry:false})?.isFile()) invalid('品牌图片不存在或不是普通文件')
+  return file
+}
+
+function picture(key,value) {
   if (!value) return ''
+  if (typeof value==='string' && value.startsWith('assets/'+key+'.') && brandType(value)) return value
   if (typeof value !== 'string' || value.length > 1500000 ||
       !/^data:image\/(?:png|jpeg|webp|gif|x-icon|vnd\.microsoft\.icon);base64,[A-Za-z0-9+/]+=*$/.test(value))
     invalid('请使用 1 MB 以内的 PNG、JPEG、WebP、GIF 或 ICO 图片')
@@ -113,13 +132,49 @@ export function normalizeSite(id, data={}) {
   }
   return {id, name:text(data.name)||id, description:titles(data.description),url:base,
     keywords:titles({ 'zh-CN':Array.isArray(data.keywords?.['zh-CN']) ? data.keywords['zh-CN'].join(', ') : data.keywords?.['zh-CN'], en:Array.isArray(data.keywords?.en) ? data.keywords.en.join(', ') : data.keywords?.en }),
-    homepage, primaryColor, navigation, logo:picture(data.logo),favicon:picture(data.favicon),
+    homepage, primaryColor, navigation, logo:picture('logo',data.logo),favicon:picture('favicon',data.favicon),
     ...previewOptions(data), i18n:settings(data.i18n ?? readConfig().i18n)}
 }
 
 export function siteConfig(id) {
   const file=configPath(id)
   return normalizeSite(id,JSON.parse(readFileSync(file,'utf8')))
+}
+
+function replaceFile(path,data) {
+  const tmp=path+'.'+randomUUID()+'.tmp'
+  try {
+    writeFileSync(tmp,data,{flag:'wx'})
+    renameSync(tmp,path)
+  } finally { try { unlinkSync(tmp) } catch {} }
+}
+
+export function writeSiteConfig(id,config) {
+  const path=configPath(id)
+  const dir='sites/'+id+'/assets'
+  const uploads=[]
+  for (const key of brandKeys) {
+    const value=picture(key,config[key])
+    if (!value) continue
+    if (brandType(value)) {
+      brandFile(id,value)
+      continue
+    }
+    const [header,encoded]=value.split(',')
+    const mime=header.slice(5,-7)
+    const ext=Object.keys(brandTypes).find(k=>brandTypes[k]===mime) || 'ico'
+    const bytes=Buffer.from(encoded,'base64')
+    if (!bytes.length || bytes.length>1024*1024) invalid('品牌图片必须在 1 MB 以内')
+    config[key]='assets/'+key+'.'+ext
+    uploads.push(['sites/'+id+'/'+config[key],bytes])
+  }
+  mkdirSync('sites/'+id,{recursive:true})
+  if (uploads.length) {
+    mkdirSync(dir,{recursive:true})
+    if (!lstatSync(dir).isDirectory()) invalid('品牌图片目录无效')
+    for (const [file,bytes] of uploads) replaceFile(file,bytes)
+  }
+  replaceFile(path,JSON.stringify(config,null,2)+'\n')
 }
 
 export function saveSite(root,node,fields) {
@@ -141,10 +196,5 @@ export function saveSite(root,node,fields) {
   collect(node)
   if ([config.homepage,...config.navigation.map(n=>n.target)].some(key=>key && !ids.has(key)))
     invalid('首页或导航引用了站点之外或已删除的文档')
-  mkdirSync('sites/'+id,{recursive:true})
-  const tmp=path+'.'+randomUUID()+'.tmp'
-  try {
-    writeFileSync(tmp,JSON.stringify(config,null,2)+'\n',{flag:'wx'})
-    renameSync(tmp,path)
-  } finally { try { unlinkSync(tmp) } catch {} }
+  writeSiteConfig(id,config)
 }

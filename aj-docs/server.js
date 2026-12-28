@@ -1,11 +1,14 @@
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { compile } from '@vue/compiler-dom'
-import { lstat, readFile, writeFile, rename, unlink } from 'node:fs/promises'
+import { lstat, mkdtemp, readFile, writeFile, rename, rm, unlink } from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { pipeline } from 'node:stream/promises'
 import { join } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import { watchSite, publish, schedule, status } from './publish.js'
-import { themes, previewOptions, siteConfig, siteFolders, validSite } from './sites.js'
+import { brandFile, brandType, themes, previewOptions, siteConfig, siteFolders, validSite } from './sites.js'
 import { article, layout } from './render.js'
 import { settings, language, locales, sourceLocale, readConfig } from './i18n.js'
 import { prepareImage } from './images.js'
@@ -16,6 +19,15 @@ let host
 const files = new Map([['/', 'index.html'], ['/editor.js','editor.js'],
   ['/theme.js','theme.js'], ['/highlight.js','highlight.js'],
   ['/style.css','style.css'], ['/article.css','article.css']])
+const templates = new Map([['/editor-template.js','editor.html']])
+for (const name of ['runtime','api','paths','use-document','use-library','use-options','use-publishing']) {
+  files.set('/'+name+'.js',name+'.js')
+}
+for (const name of ['build-menu','document-tree','properties-drawer']) {
+  const base='components/'+name
+  files.set('/'+base+'.js',base+'.js')
+  templates.set('/'+base+'-template.js',base+'.html')
+}
 const types = { html:'text/html', css:'text/css', js:'text/javascript' }
 async function replaceFile(name, data) {
   const tmp = name + '.' + randomUUID() + '.tmp'
@@ -57,9 +69,10 @@ const server = createServer(async (req,res) => {
     const id = url.searchParams.get('id') || ''
     const locale = language(url.searchParams.get('locale') ?? sourceLocale).code
     if (req.method === 'GET') {
-      if (path === '/editor-template.js') {
-        const template = await readFile('web/editor.html', 'utf8')
-        const { code } = compile(template, { prefixIdentifiers:true, filename:'web/editor.html' })
+      if (templates.has(path)) {
+        const filename = 'web/'+templates.get(path)
+        const template = await readFile(filename, 'utf8')
+        const { code } = compile(template, { prefixIdentifiers:true, filename })
         return send(`export default (() => {\n${code}\n})()`, types.js)
       }
       const file = files.get(path)
@@ -70,6 +83,10 @@ const server = createServer(async (req,res) => {
       if (path === '/api/doc') return send(await readFile(documentPath(id, locale)))
       if (path === '/api/status') return send(JSON.stringify(status()),'application/json')
       if (path === '/api/site') return send(JSON.stringify(siteConfig(id)),'application/json')
+      if (path === '/api/brand') {
+        const asset=url.searchParams.get('asset')
+        return send(await readFile(brandFile(id,asset)),brandType(asset))
+      }
       const match=/^\/(?:site|sites\/([a-z0-9_-]+))(\/.*)?$/.exec(path)
       if (match) {
         const key=match[1] || 'preview'
@@ -78,9 +95,10 @@ const server = createServer(async (req,res) => {
         if (!match[2]) { res.writeHead(302,{Location:path+'/'}); return res.end() }
         const asset=match[2].slice(1) || 'index.html'
         const file='_site/'+key+'/'+asset
+        if (match[1] && brandType(asset)) return send(await readFile(file),brandType(asset))
         if (match[1] && (asset==='search.js' || locales.some(l=>asset==='search/'+l.code+'.js')))
           return send(await readFile(file),types.js)
-        if (['site.js','highlight.js'].includes(asset)) return send(await readFile(file),types.js)
+        if (['site.js','highlight.js','navigation.js'].includes(asset)) return send(await readFile(file),types.js)
         if (/^fonts\/daxot\/DaxWeb(?:-Bold)?\.woff2$/.test(asset))
           return send(await readFile(file),'font/woff2')
         const page=asset.slice(0,-5)
@@ -134,6 +152,24 @@ const server = createServer(async (req,res) => {
       }
       return send('images/' + filename)
     }
+    if (path === '/api/zip') {
+      const dir=await mkdtemp(join(tmpdir(),'aj-docs-'))
+      try {
+        const file=join(dir,'site.zip')
+        await publish(id || 'preview',file)
+        if (res.destroyed) return
+        res.writeHead(200,{
+          'Content-Type':'application/zip',
+          'Content-Disposition':'attachment; filename="'+(id || 'preview')+'.zip"',
+          'Content-Length':(await lstat(file)).size,
+          'Cache-Control':'no-store'
+        })
+        await pipeline(createReadStream(file),res)
+      } finally {
+        await rm(dir,{recursive:true,force:true,maxRetries:3})
+      }
+      return
+    }
     if (path === '/api/build') {
       const target=id || 'preview'
       await publish(target)
@@ -155,6 +191,7 @@ const server = createServer(async (req,res) => {
     if (path === '/api/export') return send(layout(article(id,data.toString()),locale),types.html)
     fail('未找到接口',404)
   } catch (e) {
+    if (res.headersSent || res.destroyed) return res.destroy()
     if (e.code === 'INVALID_PATH') return fail(e.message)
     if (e.code === 'EEXIST') return fail('同名文件或目录已存在',409)
     if (e.code === 'ENOENT') return fail('文件不存在',404)

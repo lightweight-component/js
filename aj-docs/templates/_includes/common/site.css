@@ -45,6 +45,8 @@ summary::marker{color:#7b94a8}
 .catalog li>a:hover{background:#f3f7fa}
 .catalog a[aria-current]{background:var(--tint);color:var(--accent);font-weight:650}
 main{min-width:0;width:100%;max-width:950px;padding:36px 0 72px clamp(30px,5vw,84px)}
+main[tabindex="-1"]:focus{outline:none}
+main [id]{scroll-margin-top:88px}
 .crumbs,small,.overview p{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .article a{text-decoration:underline;text-underline-offset:3px}
 .article h2{border-bottom:1px solid var(--line);padding-bottom:.45em}

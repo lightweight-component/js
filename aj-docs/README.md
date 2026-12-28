@@ -2,9 +2,15 @@
 
 单人本地 Markdown 工作台，使用 Node.js 22 及以上版本和 Eleventy 3。
 
-编辑器通过 UNPKG CDN 加载 Vue 3 和 View UI Plus（iView 的 Vue 3 版本），无需前端打包。首次打开需要联网。导出的 HTML 和静态网站不依赖这两个库。
+编辑器通过 UNPKG CDN 加载 Vue 3 和 View UI Plus（iView 的 Vue 3 版本），无需前端打包。首次打开需要联网。静态网站不依赖这两个库。
 
-编辑器界面标签在 `web/editor.html`，状态和事件逻辑在 `web/editor.js`。开发服务通过 `@vue/compiler-dom` 编译模板，修改后刷新页面即可。升级 Vue 时请同步更新模板编译器版本。
+编辑器主布局在 `web/editor.html`，入口 `web/editor.js` 负责组装组件、快捷键和初始化。开发服务使用 `@vue/compiler-dom` 编译模板。升级 Vue 时请同步更新模板编译器版本。
+
+- `web/components/` 中的 `document-tree`、`properties-drawer`、`build-menu` 分别负责目录树、属性抽屉和构建菜单。每个组件的 HTML 模板与 JS 逻辑同名。
+- `web/use-document.js` 处理编辑、预览、翻译和图片上传。`web/use-library.js` 处理目录操作、排序和属性保存。
+- `web/use-options.js` 管理全局选项，`web/use-publishing.js` 管理构建状态和 ZIP 下载。请求统一经过 `web/api.js`。
+
+修改已有组件后刷新页面即可。新增模块或组件时，在 `server.js` 的静态文件和模板列表中注册，并重启开发服务。
 
 ```sh
 npm ci
@@ -13,7 +19,7 @@ npm run dev
 
 默认从 8080 开始监听。若端口已占用，依次尝试 8081、8082 等，直到成功。请打开终端显示的本地地址。可用 PORT 指定起始端口，设为 0 时由系统分配空闲端口。编辑服务只监听本机，没有账号或权限管理，请勿代理到公网。
 
-工作台首次打开时跟随系统明暗设置。点击右上角「选项」，在「工作台外观」中切换暗黑模式。浏览器通过 Cookie 记住选择，开发端口变化后仍生效。主题只影响工作台和实时预览，不改变导出的 HTML 和发布站点。
+工作台首次打开时跟随系统明暗设置。点击右上角「选项」，在「工作台外观」中切换暗黑模式。浏览器通过 Cookie 记住选择，开发端口变化后仍生效。主题只影响工作台和实时预览，不改变发布站点。
 
 ## 全局预览与独立网站
 
@@ -52,7 +58,11 @@ layout: layouts/default.njk
 
 在 `templates/_includes/layouts/` 新增同级的 `.njk` 模板即可切换布局。模板可用 `{{ title | escape }}`、`{{ content | safe }}`、`doc.prefix` 和 `edition.navigation`。默认网站右上角的月亮或太阳按钮切换明暗模式，浏览器会独立记住网站主题。
 
-代码围栏标注语言（如 js、java、sql）后，编辑器预览、默认网站和单篇导出通过 jsDelivr 加载 highlight.js 及 GitHub 配色，在浏览器中高亮。未标注语言、语言不支持或 CDN 不可用时仍能阅读原始代码。分发网站时保留生成的 `site.js` 和 `highlight.js`。
+代码围栏标注语言（如 js、java、sql）后，编辑器预览、默认网站和单篇导出通过 jsDelivr 加载 highlight.js 及 GitHub 配色，在浏览器中高亮。未标注语言、语言不支持或 CDN 不可用时仍能阅读原始代码。
+
+## 站内导航
+
+全局预览和独立网站仍为每篇文档生成完整 HTML。通过 HTTP 或 HTTPS 阅读时，公共脚本 `navigation.js` 获取同一网站、同一语言的目标页并替换正文，保留目录和搜索状态。目录折叠状态和滚动位置按站点与语言保存在当前标签页的 `sessionStorage` 中。切换语言、离线双击 HTML、请求失败或模板不兼容时使用普通页面跳转。部署时请保留构建目录中的全部脚本及资源。
 
 ## 独立网站搜索
 
@@ -86,7 +96,7 @@ layout: layouts/default.njk
 - Ctrl+S 或 Cmd+S 保存。目录使用第一行匹配到的一级标题。避免在多个窗口编辑同一篇文章，最后一次保存会覆盖之前的版本。
 - 在编辑区粘贴截图或点击「图片」选择文件，可上传 PNG、JPEG、GIF 和 WebP。图片立即写入当前 Markdown 所在目录下的 images/，不存在时自动创建。同目录下相同内容的图片复用一个文件。图片链接插入光标位置，正文仍需保存。例如 docs/指南/安装.md 使用 docs/指南/images/。备份时请保留这些目录和旧版的 docs/assets/。每张图片和单次 Markdown 请求上限均为 10 MiB。
 - 在「选项 → 图片上传」中可切换「上传时转为 WebP」，默认开启。开关保存到项目根目录的 `config.json`，对所有文档后续粘贴和上传的图片生效，不改动已有图片。后台使用 Sharp 无损转换静态 PNG，JPEG 的 WebP 质量设为 85，保留原始分辨率。仅在转换后体积更小时保存 WebP。GIF、动态 PNG、已有 WebP 和无法转换的图片保留原文件。关闭后直接保存原图。
-- 导出 HTML 使用编辑器当前内容，含未保存修改。样式和通过图片按钮插入的图片会内嵌。外部链接或网络图片仍依赖原地址。Markdown 中的原始 HTML 按文字显示。
+- 在「构建发布」中点击独立网站或全局预览旁的「下载 ZIP」。服务端会重新构建所选网站，将全部静态文件打包为 `站点标识.zip` 或 `preview.zip`。压缩包根目录包含 `index.html`。隐藏文档仍会生成 HTML 并包含在压缩包内。外部图片和 CDN 资源仍依赖网络。
 - 分发后可直接打开 index.html 离线阅读。文章间可用 [说明](./说明.html) 形式链接。无需部署编辑器或 Node.js。
 
 运行 npm test 在隔离目录中检查保存、图片、导出和重复构建。

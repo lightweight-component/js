@@ -1,7 +1,7 @@
 ---
 title: 快速开始
-subTitle: SqlMan 2.0
-description: 安装 SqlMan 2.0、连接数据库并执行第一个参数化 JDBC 查询。
+subTitle: SqlMan 2.7
+description: 安装 SqlMan 2.7、连接数据库并执行第一个参数化 JDBC 查询。
 date: 2026-07-29
 tags:
   - SqlMan
@@ -20,7 +20,7 @@ SqlMan 需要 Java 8 或更高版本。添加 SqlMan 和目标数据库对应的
 <dependency>
     <groupId>com.ajaxjs</groupId>
     <artifactId>sqlman</artifactId>
-    <version>2.6</version>
+    <version>2.7</version>
 </dependency>
 ```
 

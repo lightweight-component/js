@@ -53,20 +53,29 @@ PageResult<Map<String, Object>> page = new Action(conn, "SELECT * FROM shop_addr
                 .query(1).pageByStartLimit(0, 20);
 ```
 
-## 从 HTTP 请求读取分页参数
+## 从请求或 Map 读取分页参数
 
-Servlet 重载支持以下参数名：
+从 SqlMan 2.7 起，请将 `pageByPageNo(request)` 改为 `pageByPageNo(request::getParameter)` 并重新编译。`pageByStartLimit` 的改法相同。无论应用使用 `javax.servlet` 还是 `jakarta.servlet`，SqlMan 都无需依赖 Servlet API。
 
-- Offset 模式：`start` 或 `offset`；每页大小：`pageSize`、`rows` 或 `limit`。
-- 页码模式：`pageNo` 或 `page`；每页大小：`pageSize`、`rows` 或 `limit`。
+分页方法接收 `Function<String, String>`，参数不存在时应返回 `null`。下面两个示例假定 `sql` 已按稳定的键排序。
 
 ```java
-PageResult<Map<String, Object>> page = new Action(conn, sql).query(params).pageByPageNo(request);
+PageResult<Map<String, Object>> page = new Action(conn, sql)
+        .query().pageByPageNo(request::getParameter);
+
+Map<String, String> params = new HashMap<>();
+params.put("offset", "20");
+params.put("limit", "10");
+PageResult<Address> addresses = new Action(conn, sql)
+        .query().pageByStartLimit(params::get, Address.class);
 ```
 
-基于请求的分页默认每页 12 条记录。
+同一行的参数名按从左到右的顺序查找，取第一个非 `null` 的值。
 
-request 支持 Java 的`javax.*`及更新的`jakarta.*`。
+| 参数 | 参数名（按优先级排列） | 默认值 |
+| --- | --- | --- |
+| 起始偏移量 | `start`、`offset` | 0 |
+| 页码 | `pageNo`、`page` | 1 |
+| 每页条数 | `pageSize`、`rows`、`limit` | 12 |
 
-- javax.servlet.http.HttpServletRequest
-- jakarta.servlet.http.HttpServletRequest
+每页条数范围为 1 到 500。需要自动判断分页方式时，可调用 `PageQuery.autoDetectPageWay(request::getParameter)`。显式传入的偏移量优先于页码，包括偏移量为 0 的情况。
