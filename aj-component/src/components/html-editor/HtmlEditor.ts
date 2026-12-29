@@ -1,60 +1,71 @@
 import { defineComponent } from 'vue';
+import SourceEditor from './SourceEditor.vue';
 
 export default defineComponent({
     name: 'HtmlEditor',
+    components: { SourceEditor },
     props: {
+        designAdapter: Object, // 模板源码与可视化 DOM 之间的转换器
+        basic: Boolean, // 不依赖外部上传及清理服务
         modelValue: String, // 双向绑定           
         uploadImageActionUrl: String,   // 图片上传路径
         isIonicons: Boolean             // 是否使用 ionicons 图标
     },
-    emits: ['update:modelValue', 'onchange'],
+    emits: ['update:modelValue', 'onchange', 'ready'],
     data(): any {
         return {
             isShowCode: false,   // 是否显示 HTML 源码
-            iframeEl: null as HTMLIFrameElement | null,
-            sourceEditor: null,
+            iframeEl: null as HTMLIFrameElement | null, // 设计视图的独立画布
+            source: this.modelValue ?? '', // 与源码视图同步的原始文本
         };
     },
-    mounted(): void {
-        this.iframeEl = this.$el.querySelector('iframe') as HTMLIFrameElement;
-        this.sourceEditor = this.$el.querySelector('textarea') as HTMLTextAreaElement;
-
-        this.iframeEl.contentWindow.onload = (ev: Event) => { // 这个方法只能写在 onload 事件里面， 不写 onload 里还不执行
-            this.iframeDoc = (this.iframeEl.contentWindow as Window).document;
-            this.iframeDoc.designMode = 'on';
-            this.iframeDoc.addEventListener('paste', onImagePaste.bind(this));// 直接剪切板粘贴上传图片
-
-            new MutationObserver((mutationsList: MutationRecord[], observer: MutationObserver) => {// 监听DOM树变化
-                if (!this.isShowCode) {
-                    this.sourceEditor.value = this.iframeDoc.body.innerHTML;
-                    this.$emit('onchange', this.sourceEditor.value);
-                }
-
-                this.$emit('update:modelValue', this.iframeDoc.body.innerHTML);
-            }).observe(this.iframeDoc.body, { attributes: true, childList: true, subtree: true, characterData: true });
-
-            // this.modelValue && this.setIframeBody(this.modelValue);
-            // this.sourceEditor.value && this.setIframeBody(this.sourceEditor.value);// 有内容
-        }
-
-        this.sourceEditor.oninput = (ev: Event) => {
-            if (this.isShowCode && this.sourceEditor.value) {
-                this.setIframeBody(this.sourceEditor.value);
-                this.$emit('onchange', this.sourceEditor.value);
-            }
-        }
+    beforeUnmount() {
+        this.observer?.disconnect();
     },
     methods: {
-        /**
-         * 输入 HTML 内容
-         * 
-         * @param html 
-         */
-        setIframeBody(html: string): void {
-            if (this.iframeDoc && this.iframeDoc.body)
-                this.iframeDoc.body.innerHTML = html;
+        initEditor(ev: Event) {
+            this.iframeEl = ev.target as HTMLIFrameElement;
+
+            const doc = this.iframeEl.contentDocument;
+            if (!doc?.body) return;
+            this.iframeDoc = doc;
+            doc.designMode = 'on';
+            if (!this.basic) doc.addEventListener('paste', onImagePaste.bind(this));
+            this.setIframeBody(this.modelValue ?? '');
+            this.observer?.disconnect();
+            this.observer = new MutationObserver(() => {
+                if (this.isShowCode) return;
+                this.commitDesign();
+            });
+            this.observer.observe(doc.body, { attributes: true, childList: true, subtree: true, characterData: true });
+            this.$emit('ready', doc);
         },
 
+        // 属性面板可以同步提交 DOM 变更，撤销时保留原始源码格式和现有节点。
+        commitDesign(original?: string) {
+            const body = this.iframeDoc.body;
+            const value = original ?? this.designAdapter?.source(body) ?? body.innerHTML;
+            this.observer?.takeRecords();
+            this.source = value;
+            this.$emit('onchange', value);
+            this.$emit('update:modelValue', value);
+        },
+
+        onSourceInput(value: string) {
+
+            this.setIframeBody(value);
+            // 拆分视图下不要把浏览器自动补齐的标签写回正在输入的源码。
+            this.observer?.takeRecords();
+            this.$emit('onchange', value);
+            this.$emit('update:modelValue', value);
+        },
+
+        setIframeBody(html: string): void {
+            if (!this.iframeDoc?.body) return;
+            this.source = html;
+            const design = this.designAdapter?.design(html, this.iframeDoc) ?? html;
+            if (this.iframeDoc.body.innerHTML !== design) this.iframeDoc.body.innerHTML = design;
+        },
         /**
         * 获取内容的 HTML
         * 
@@ -62,7 +73,7 @@ export default defineComponent({
         * @param encode     是否 URL 编码
         */
         getValue(cleanWord: boolean, encode: boolean): string {
-            let result: string = this.iframeDoc.body.innerHTML;
+            let result: string = this.isShowCode || this.designAdapter ? this.source : this.iframeDoc.body.innerHTML;
 
             if (cleanWord)
                 result = cleanPaste(result);
@@ -172,7 +183,7 @@ export default defineComponent({
                 if (el == els[i])
                     break;
 
-            this.format('fontsize', i + "");
+            this.format('fontsize', String(i + 1));
         },
 
         /**
@@ -230,35 +241,18 @@ export default defineComponent({
     },
 
     watch: {
-        // v(newHtml: string, oldHtml: string): void {
-        //     console.log(newHtml)
-        //     if (!oldHtml) // 当没有值的时候输入，就是在初始化的时候（第一次）
-        //         this.setIframeBody(newHtml);
-        // },
-        modelValue(newHtml: string, oldHtml: string): void {
-            // if (!html)
-            //     html = '';
-            if (!oldHtml) {
-                // 当没有值的时候输入，就是在初始化的时候（第一次）
-                this.setIframeBody(newHtml);
-            }
+        modelValue(newHtml: string): void {
+            if (this.source !== newHtml)
+                this.setIframeBody(newHtml ?? '');
+            this.observer?.takeRecords();
         },
-
         /**
          * 切換 HTML 編輯 or 可視化編輯
          * 
          * @param n 
          */
         isShowCode(n: boolean): void {
-            if (n) {
-                this.iframeEl.classList.add('hide');
-                this.sourceEditor.classList.add('show');
-                grayImg.call(this, true);
-            } else {
-                this.iframeEl.classList.remove('hide');
-                this.sourceEditor.classList.remove('show');
-                grayImg.call(this, false);
-            }
+            grayImg.call(this, n);
         },
     }
 });
@@ -269,7 +263,7 @@ export default defineComponent({
  * @param this 
  * @param ev 
  */
-function onImagePaste(ev: ClipboardEvent): void {
+function onImagePaste(this: { uploadImageActionUrl?: string; format(command: string, value: string): void }, ev: ClipboardEvent): void {
     if (!this.uploadImageActionUrl) {
         alert('未提供图片上传地址');
         return;
@@ -345,8 +339,8 @@ function onImagePaste(ev: ClipboardEvent): void {
  * @param this 
  * @param isGray 
  */
-function grayImg(isGray: boolean): void {
-    this.$el.querySelectorAll('.toolbar i').forEach((item: HTMLElement) => {
+function grayImg(this: { $el: HTMLElement }, isGray: boolean): void {
+    this.$el.querySelectorAll<HTMLElement>('.toolbar i').forEach((item: HTMLElement) => {
         if (item.className.indexOf('switchMode') != -1) // 这个按钮永远可按，不受影响
             return;
         item.style.color = isGray ? 'lightgray' : '';

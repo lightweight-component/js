@@ -1,0 +1,131 @@
+.outline-tabs.panel-title {
+  gap: 3px;
+  padding: 0 8px;
+  button {
+    white-space: normal;
+    line-height: 1.2;
+    min-width: 0;
+    margin: 0;
+    padding: 5px;
+    font-size: 12px;
+  }
+}
+.outline-tabs.panel-title button[aria-pressed='true'],
+.inspect-bar button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.dom-tree {
+  padding: 5px;
+  .ivu-tree {
+    min-width: max-content;
+  }
+  button {
+    gap: 6px;
+    padding: 4px;
+    font-size: 12px;
+    min-width: 70px;
+  }
+  button span span {
+    max-width: 120px;
+    color: var(--muted);
+  }
+  code {
+    font:
+      600 13px Consolas,
+      monospace;
+  }
+}
+.inspector {
+  background: var(--panel);
+  height: 100%;
+  overflow: auto;
+}
+.inspect-bar,
+.add-property {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+}
+.inspect-bar {
+  flex-wrap: wrap;
+  button {
+    font-weight: 600;
+    padding: 4px 7px;
+  }
+  .invalid {
+    color: #a52c19;
+  }
+}
+.inspect-hint {
+  padding: 8px 16px 18px;
+  color: var(--muted);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 6px 10px;
+  padding: 0 14px;
+
+  label {
+    min-width: 0;
+    font:
+      12px/18px Consolas,
+      monospace;
+    color: var(--muted);
+    position: relative;
+  }
+  label > span {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+.inspector input {
+  margin-top: 1px;
+  font:
+    13px/18px Consolas,
+    monospace;
+  padding: 5px 7px;
+  min-width: 0;
+  &:focus {
+    outline: 1px solid var(--accent);
+  }
+  &[readonly] {
+    background: #eeeaf8;
+    color: #66509c;
+  }
+}
+.fields {
+  input {
+    padding-right: 24px;
+  }
+  button {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    padding: 4px;
+  }
+  svg.lucide {
+    width: 14px;
+    height: 14px;
+  }
+}
+.add-property {
+  padding: 8px 14px 10px;
+  > .ivu-input-wrapper {
+    min-width: 0;
+  }
+  > .ivu-input-wrapper:first-child {
+    width: 36%;
+  }
+  > .ivu-input-wrapper:nth-child(2) {
+    flex: 1;
+  }
+  button {
+    color: var(--accent);
+    background: var(--tint);
+  }
+}

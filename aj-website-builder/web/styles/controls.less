@@ -1,0 +1,120 @@
+.site-actions,
+.actions,
+.file,
+.doc-tab {
+  display: flex;
+  align-items: center;
+}
+.site-actions {
+  padding: 0 8px 9px;
+  border-bottom: @divider;
+  margin-bottom: 6px;
+  button:first-child {
+    margin-right: auto;
+    color: var(--accent);
+  }
+}
+.file {
+  position: relative;
+  border-radius: 5px;
+  min-width: 115px;
+  > button {
+    width: 100%;
+    min-width: 0;
+    padding: 7px 4px;
+  }
+  span {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+}
+.actions {
+  margin-left: auto;
+  background: var(--panel);
+  &:not(.permanent) {
+    position: absolute;
+    right: 0;
+    opacity: 0;
+    pointer-events: none;
+    border-radius: 4px;
+  }
+}
+.file:hover .actions,
+.actions:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+  box-shadow: 0 1px 4px #0002;
+}
+.actions {
+  button {
+    padding: 5px 4px;
+  }
+  svg.lucide {
+    width: 14px;
+    height: 14px;
+  }
+}
+.doc-tab {
+  height: 100%;
+  border-right: @divider;
+  flex: none;
+  &.selected {
+    background: var(--surface);
+    box-shadow: inset 0 3px var(--accent);
+  }
+}
+.tabs .doc-tab button {
+  border: 0;
+  background: transparent;
+  padding: 0 8px;
+  &:hover {
+    color: var(--accent);
+  }
+  &:first-child {
+    max-width: 300px;
+    overflow: hidden;
+    padding-left: 14px;
+  }
+  &:last-child:not(:first-child) svg {
+    width: 13px;
+  }
+}
+@media (hover: none) {
+  .actions:not(.permanent) {
+    position: static;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.layout-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  margin-right: 10px;
+  white-space: nowrap;
+}
+.layout-select .ivu-select {
+  width: clamp(100px, 12vw, 225px);
+}
+.include {
+  padding: 0 12px 10px;
+  small {
+    display: block;
+    margin-bottom: 8px;
+  }
+}
+.canvas pre[role='alert'] {
+  white-space: pre-wrap;
+  padding: 22px;
+}
+@media (max-width: 1150px) {
+  nav {
+    overflow: auto;
+  }
+  nav button {
+    padding: 5px 6px;
+  }
+}

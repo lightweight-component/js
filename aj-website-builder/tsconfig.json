@@ -1,0 +1,44 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": [
+      "vite/client",
+      "node"
+    ],
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "paths": {
+      "vue": [
+        "./node_modules/vue"
+      ],
+      "@codemirror/*": [
+        "./node_modules/@codemirror/*"
+      ],
+      "codemirror": [
+        "./node_modules/codemirror"
+      ],
+      "prettier/*": [
+        "./node_modules/prettier/*"
+      ]
+    },
+    "checkJs": true,
+    "allowJs": true
+  },
+  "include": [
+    "web/**/*.ts",
+    "web/**/*.vue",
+    "*.ts",
+    "templates/*.ts",
+    "templates/index.11ty.js",
+    "eleventy.config.js"
+  ]
+}

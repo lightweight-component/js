@@ -1,0 +1,51 @@
+[data-aj-njk] {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+  cursor: pointer;
+  color: #5c49ba;
+  background: #f1edff;
+  border: 1px solid #c3b6f3;
+  border-radius: 5px;
+  font: 600 14px/1.7 system-ui;
+  padding: 3px 11px;
+  user-select: all;
+  &::before {
+    content: '{ }';
+    margin-right: 8px;
+    opacity: 0.7;
+  }
+}
+[data-kind='slot'],
+[data-kind='include'],
+[data-kind='logic'] {
+  display: block;
+  margin: 14px 0;
+  text-align: center;
+  padding: 16px;
+  border-style: dashed;
+}
+[data-kind='slot'] {
+  padding: 58px 0;
+  color: #087361;
+  background: #edf9f5;
+  border-color: #61bba5;
+  &::after {
+    content: '{{ content | safe }}';
+    display: block;
+    font: 13px/2 monospace;
+    opacity: 0.75;
+  }
+}
+[data-kind='logic'] {
+  background: #fff6ea;
+  color: #965712;
+  border-color: #dca158;
+}
+[data-aj-njk]:hover {
+  outline: 2px solid currentColor;
+}

@@ -1,0 +1,253 @@
+import { i18n } from '../i18n/index.ts';
+import { defineComponent } from 'vue';
+import SourceEditor from './SourceEditor.vue';
+
+export default defineComponent({
+  name: 'HtmlEditor',
+  components: { SourceEditor },
+  props: {
+    designAdapter: Object, // 模板源码与可视化 DOM 之间的转换器
+
+    modelValue: String, // 双向绑定
+
+    isIonicons: Boolean, // 是否使用 ionicons 图标
+  },
+  emits: ['update:modelValue', 'onchange', 'ready'],
+  data(): any {
+    return {
+      isShowCode: false, // 是否显示 HTML 源码
+      iframeEl: null as HTMLIFrameElement | null, // 设计视图的独立画布
+      source: this.modelValue ?? '', // 与源码视图同步的原始文本
+    };
+  },
+  beforeUnmount() {
+    this.observer?.disconnect();
+  },
+  methods: {
+    i18n,
+
+    // 只更新模板占位符，避免语言变化触发正文提交。
+    refreshLabels(): void {
+      if (!this.designAdapter || !this.iframeDoc?.body) return;
+      this.designAdapter.refreshLabels(this.iframeDoc.body);
+      this.observer?.takeRecords();
+    },
+    initEditor(ev: Event): void {
+      this.iframeEl = ev.target as HTMLIFrameElement;
+
+      const doc = this.iframeEl.contentDocument;
+      if (!doc?.body) return;
+      this.iframeDoc = doc;
+      doc.designMode = 'on';
+      this.setIframeBody(this.modelValue ?? '');
+      this.observer?.disconnect();
+      this.observer = new MutationObserver(() => {
+        if (this.isShowCode) return;
+        this.commitDesign();
+      });
+      this.observer.observe(doc.body, {
+        attributes: true,
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+      this.$emit('ready', doc);
+    },
+
+    // 属性面板可以同步提交 DOM 变更，撤销时保留原始源码格式和现有节点。
+    commitDesign(original?: string): void {
+      const body = this.iframeDoc.body;
+      const value = original ?? this.designAdapter?.source(body) ?? body.innerHTML;
+      this.observer?.takeRecords();
+      this.source = value;
+      this.$emit('onchange', value);
+      this.$emit('update:modelValue', value);
+    },
+
+    onSourceInput(value: string): void {
+      this.setIframeBody(value);
+
+      // 拆分视图下不要把浏览器自动补齐的标签写回正在输入的源码。
+      this.observer?.takeRecords();
+      this.$emit('onchange', value);
+      this.$emit('update:modelValue', value);
+    },
+
+    setIframeBody(html: string): void {
+      if (!this.iframeDoc?.body) return;
+      this.source = html;
+      const design = this.designAdapter?.design(html, this.iframeDoc) ?? html;
+      if (this.iframeDoc.body.innerHTML !== design) this.iframeDoc.body.innerHTML = design;
+    },
+
+    /**
+     * 获取内容的 HTML
+     *
+     * @param cleanWord  是否清理冗余标签
+     * @param encode     是否 URL 编码
+     */
+    getValue(cleanWord: boolean, encode: boolean): string {
+      let result: string =
+        this.isShowCode || this.designAdapter ? this.source : this.iframeDoc.body.innerHTML;
+
+      if (cleanWord) result = cleanPaste(result);
+
+      if (encode) result = encodeURIComponent(result);
+
+      return result;
+    },
+
+    createLink(): void {
+      const result: string | null = prompt(i18n('toolbar.linkPrompt', '请输入 URL 地址'));
+
+      if (result) this.format('createLink', result);
+    },
+
+    /**
+     * 当工具条点击的时候触发
+     *
+     * @param ev
+     */
+    onCmdClk(ev: Event): void {
+      const el: HTMLElement = ev.target as HTMLElement,
+        clsName = el.className.split(' ').shift();
+
+      if (clsName) this.format(clsName);
+    },
+
+    /**
+     * 通过 document.execCommand() 来操纵可编辑内容区域的元素
+     *
+     * @param type 命令的名称
+     * @param para 一些命令（例如 insertImage）需要额外的参数（insertImage 需要提供插入 image 的 url），默认为 null
+     */
+    format(type: string, para?: string): void {
+      if (para) this.iframeDoc.execCommand(type, false, para);
+      else this.iframeDoc.execCommand(type, false);
+
+      // (<Window>this.iframeEl.contentWindow).focus();
+    },
+
+    /**
+     * 选择字号大小
+     *
+     * @param ev
+     */
+    onFontsizeChoserClk(ev: Event): void {
+      const el: HTMLElement = ev.target as HTMLElement,
+        els = (ev.currentTarget as HTMLElement).children;
+
+      let i: number, j: number;
+      for (i = 0, j = els.length; i < j; i++) if (el == els[i]) break;
+
+      this.format('fontsize', String(i + 1));
+    },
+
+    /**
+     * 选择字体
+     *
+     * @param ev
+     */
+    onFontfamilyChoserClk(ev: Event): void {
+      const el: HTMLElement = ev.target as HTMLElement;
+      this.format('fontname', el.innerHTML);
+
+      /* 如何解决点击之后马上隐藏面板？由于 js（单击事件） 没有控制 CSS 的 :hover 伪类的方法，故所以必须使用以下技巧：*/
+      const menuPanel: HTMLElement = el.parentNode as HTMLElement;
+      menuPanel.style.display = 'none';
+      setTimeout(() => (menuPanel.style.display = ''), 300);
+    },
+
+    /**
+     * 创建颜色选择器
+     */
+    createColorPickerHTML(): string {
+      const cl: string[] = ['00', '33', '66', '99', 'CC', 'FF'];
+      let b: string, d: string, e: string, f: string;
+      const h: string[] = [
+        '<div class="colorhead"><span class="colortitle">' +
+          i18n('toolbar.palette', '颜色选择') +
+          '</span></div><div class="colorbody"><table cellspaci="0" cellpadding="0"><tr>',
+      ];
+
+      // 创建 body  [6 x 6的色盘]
+      for (let i = 0; i < 6; ++i) {
+        h.push('<td><table class="colorpanel" cellspacing="0" cellpadding="0">');
+
+        for (let j = 0, a = cl[i]; j < 6; ++j) {
+          h.push('<tr>');
+
+          for (let k = 0, c = cl[j]; k < 6; ++k) {
+            b = cl[k];
+            e = k == 5 && i != 2 && i != 5 ? ';border-right:none;' : '';
+            f = j == 5 && i < 3 ? ';border-bottom:none' : '';
+            d = '#' + a + b + c;
+
+            // T = document.all ? '&nbsp;' : '';
+            h.push(
+              '<td unselectable="on" style="background-color: ' + d + e + f + '" title="' + d + '"></td>',
+            );
+          }
+
+          h.push('</tr>');
+        }
+
+        h.push('</table></td>');
+
+        if (cl[i] == '66') h.push('</tr><tr>');
+      }
+
+      h.push('</tr></table></div>');
+
+      return h.join('');
+    },
+  },
+
+  watch: {
+    modelValue(newHtml: string): void {
+      if (this.source !== newHtml) this.setIframeBody(newHtml ?? '');
+      this.observer?.takeRecords();
+    },
+
+    /**
+     * 切換 HTML 編輯 or 可視化編輯
+     *
+     * @param n
+     */
+    isShowCode(n: boolean): void {
+      grayImg.call(this, n);
+    },
+  },
+});
+
+/**
+ * 使图标变灰色
+ *
+ * @param this
+ * @param isGray
+ */
+function grayImg(this: { $el: HTMLElement }, isGray: boolean): void {
+  this.$el.querySelectorAll<HTMLElement>('.toolbar i').forEach((item: HTMLElement) => {
+    if (item.className.indexOf('switchMode') != -1)
+
+      // 这个按钮永远可按，不受影响
+      return;
+    item.style.color = isGray ? 'lightgray' : '';
+  });
+}
+
+/**
+ * Remove additional MS Word content
+ * MSWordHtmlCleaners.js https://gist.github.com/ronanguilloux/2915995
+ *
+ * @param html
+ */
+function cleanPaste(html: string): string {
+  html = html.replace(/<(\/)*(\\?xml:|meta|link|span|font|del|ins|st1:|[ovwxp]:)((.|\s)*?)>/gi, ''); // Unwanted tags
+  html = html.replace(/(class|style|type|start)=("(.*?)"|(\w*))/gi, ''); // Unwanted sttributes
+  html = html.replace(/<style(.*?)style>/gi, ''); // Style tags
+  html = html.replace(/<script(.*?)script>/gi, ''); // Script tags
+  html = html.replace(/<!--(.*?)-->/gi, ''); // HTML comments
+
+  return html;
+}

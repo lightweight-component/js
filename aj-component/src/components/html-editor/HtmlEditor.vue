@@ -44,22 +44,24 @@
       <li @click="onCmdClk"><i title="减少缩进" :class="'indent  '+ (isIonicons ? 'ivu-icon ivu-icon-ios-return-right' : 'fontAwesome fa-indent')"></i></li>
       <li class="dorpdown">
         <i title="字体颜色" :class="isIonicons ? 'ivu-icon ivu-icon-md-brush' : 'fontAwesome fa-paint-brush'"></i>
-        <div class="colorPicker" v-html="createColorPickerHTML()" @click="format('foreColor', $event.target.title)"></div>
+        <div class="colorPicker" v-html="createColorPickerHTML()" @click="format('foreColor', ($event.target as HTMLElement).title)"></div>
       </li>
       <li class="dorpdown">
         <i title="背景颜色" :class="isIonicons ? 'ivu-icon ivu-icon-ios-brush-outline' : 'fontAwesome fa-pencil'"></i>
-        <div class="colorPicker" v-html="createColorPickerHTML()" @click="format('backColor', $event.target.title)"></div>
+        <div class="colorPicker" v-html="createColorPickerHTML()" @click="format('backColor', ($event.target as HTMLElement).title)"></div>
       </li>
       <li @click="createLink"><i title="增加链接" :class="isIonicons ? 'ivu-icon ivu-icon-ios-link'  : 'fontAwesome fa-link'"></i></li>
+      <template v-if="!basic">
       <li @click="insertImage"><i title="增加图片" :class="isIonicons ? 'ivu-icon ivu-icon-md-images' : 'fontAwesome fa-regular fa-image'"></i></li>
       <li @click="saveRemoteImage2Local"><i title="一键存图" :class="isIonicons ? 'ivu-icon ivu-icon-md-photos' : 'fontAwesome fa-camera'"></i></li>
       <li @click="cleanHTML"><i title="清理 HTML" :class="isIonicons ? 'ivu-icon ivu-icon-md-done-all' : 'fontAwesome fa-eraser'"></i></li>
+      </template>
       <li @click="isShowCode = !isShowCode"><i title="切换到代码" :class="(isIonicons ? 'ivu-icon ivu-icon-md-code' : 'fontAwesome fa-code')+ ' switchMode'"></i></li>
     </ul>
 
     <div class="editorBody">
-      <iframe srcdoc="<html><body></body></html>"></iframe>
-      <textarea></textarea>
+      <iframe :class="{hide:isShowCode}" title="可视化编辑" :sandbox="basic ? 'allow-same-origin' : undefined" srcdoc="<html><body></body></html>" @load="initEditor"></iframe>
+      <SourceEditor ref="code" :language="designAdapter ? 'njk' : 'html'" :class="{show:isShowCode}" :model-value="source" @update:model-value="onSourceInput" />
     </div>
   </div>
 </template>

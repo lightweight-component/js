@@ -1,0 +1,103 @@
+// 挂在根节点，让传送到 body 的弹窗和下拉菜单与工作台共享主题。
+:root.builder-dark {
+  color-scheme: dark;
+  --line: #3a4759;
+  --ink: #e0e7f0;
+  --muted: #a6b5c9;
+  --accent: #68dfbf;
+  --tint: #19473f;
+  --panel: #1b2431;
+  --surface: #232f40;
+  --heading: #283548;
+  --hover: #33455b;
+  --recessed: #131b26;
+  --warning: #ffb4a5;
+
+  header, .tabs, .canvas {
+    background: var(--recessed);
+  }
+  .pages { color: #ffab7f; }
+  .templates { color: #beaaff; }
+  .inspect-bar .invalid { color: var(--warning); }
+  .inspector input[readonly] {
+    background: #3b3252;
+    color: #d8caff;
+  }
+  .designer {
+    .row label:first-child { color: var(--muted); }
+    form:not(.row) { background: var(--tint); }
+  }
+  [role='alert'] {
+    background: #522c2c;
+    color: var(--warning);
+  }
+  .ivu-split-trigger {
+    background: var(--heading);
+    border-color: var(--line);
+    &:hover { background: var(--tint); }
+    .ivu-split-trigger-bar { background: var(--muted); }
+  }
+  .ivu-modal-content, .ivu-select-dropdown, .ivu-picker-panel-body {
+    color: var(--ink);
+    background: var(--surface);
+  }
+  .ivu-modal-header, .ivu-modal-footer, .ivu-picker-confirm {
+    border-color: var(--line);
+  }
+  .ivu-modal-header-inner, .ivu-modal-close .ivu-icon, .ivu-select-item,
+  .ivu-select, .ivu-checkbox-wrapper, .ivu-input-icon {
+    color: var(--ink);
+  }
+  .ivu-input, .ivu-select-selection, .ivu-btn-default, .ivu-checkbox-inner {
+    background: var(--recessed);
+    border-color: #506178;
+    color: var(--ink);
+    &:hover, &:focus { border-color: var(--accent); }
+  }
+  .ivu-input::placeholder, .ivu-select-placeholder, .ivu-select-arrow {
+    color: var(--muted);
+  }
+  .ivu-checkbox-checked .ivu-checkbox-inner {
+    background: #087361;
+    border-color: var(--accent);
+  }
+  .ivu-select-item-selected { color: var(--accent); }
+  .ivu-select-item:hover, .ivu-select-item-focus, .ivu-btn-default:hover {
+    background: var(--hover);
+  }
+  .ivu-input[disabled], .ivu-select-disabled .ivu-select-selection {
+    background: var(--panel);
+    color: var(--muted);
+  }
+  .ivu-btn-text:disabled {
+    color: #8292a9;
+    background: transparent;
+  }
+  .ivu-btn-text:hover:enabled { color: var(--accent); }
+
+  // 设计与预览的 iframe 保留站点自己的颜色和表单外观。
+  .canvas {
+    iframe { color-scheme: light; }
+    .aj-form-html-editor ul.toolbar { color: var(--ink); }
+    .toolbar .dorpdown > div, .toolbar .dorpdown ul {
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .toolbar .dorpdown li:hover { background: var(--hover); }
+    .editorBody { background: var(--line); }
+    .aj-source {
+      background: #282c34;
+      .source-actions, .cm-gutters {
+        background: var(--panel);
+        border-color: var(--line);
+        color: var(--muted);
+      }
+      .source-actions button {
+        background: var(--surface);
+        border-color: var(--line);
+        color: var(--ink);
+        &:hover { background: var(--tint); }
+      }
+    }
+  }
+}
