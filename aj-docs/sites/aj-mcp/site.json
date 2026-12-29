@@ -1,0 +1,91 @@
+{
+  "id": "aj-mcp",
+  "name": "AJ-MCP",
+  "description": {
+    "zh-CN": "使用 Java 8 开发 MCP 服务端和客户端，从订单示例入手，了解 2026 版和旧版接入。",
+    "en": "Build Java 8 MCP clients and servers with an order lookup example, covering Next and legacy integrations."
+  },
+  "url": "",
+  "keywords": {
+    "zh-CN": "AJ-MCP, Java 8, MCP 2026, 客户端, 服务端, Spring Boot",
+    "en": "AJ-MCP, Java 8, MCP 2026, client, server, Spring Boot"
+  },
+  "homepage": "overview",
+  "primaryColor": "#1d63c5",
+  "navigation": [
+    {
+      "type": "home",
+      "title": {
+        "zh-CN": "首页",
+        "en": "Home"
+      },
+      "newWindow": false
+    },
+    {
+      "type": "doc",
+      "title": {
+        "zh-CN": "快速开始",
+        "en": "Quick start"
+      },
+      "newWindow": false,
+      "target": "quick-start"
+    },
+    {
+      "type": "doc",
+      "title": {
+        "zh-CN": "旧版指南",
+        "en": "Legacy"
+      },
+      "newWindow": false,
+      "target": "legacy/start"
+    },
+    {
+      "type": "doc",
+      "title": {
+        "zh-CN": "迁移",
+        "en": "Migration"
+      },
+      "newWindow": false,
+      "target": "migration"
+    },
+    {
+      "type": "doc",
+      "title": {
+        "zh-CN": "常见问题",
+        "en": "FAQ"
+      },
+      "newWindow": false,
+      "target": "faq"
+    },
+    {
+      "type": "external",
+      "title": {
+        "zh-CN": "GitHub",
+        "en": "GitHub"
+      },
+      "newWindow": true,
+      "url": "https://github.com/lightweight-component/aj-mcp"
+    }
+  ],
+  "logo": "",
+  "favicon": "assets/favicon.ico",
+  "theme": "default",
+  "watch": true,
+  "i18n": {
+    "enabled": true,
+    "defaultLocale": "zh-CN",
+    "fallback": "default",
+    "locales": [
+      {
+        "code": "zh-CN",
+        "name": "简体中文",
+        "suffix": ""
+      },
+      {
+        "code": "en",
+        "name": "English",
+        "suffix": ".en"
+      }
+    ]
+  }
+}

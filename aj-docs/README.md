@@ -2,6 +2,8 @@
 
 单人本地 Markdown 工作台，使用 Node.js 22 及以上版本和 Eleventy 3。
 
+从其他源码项目生成或更新文档时，可直接使用 [AI 文档生成与迁移提示词](AI-DOCS-PROMPT.md)。
+
 编辑器通过 UNPKG CDN 加载 Vue 3 和 View UI Plus（iView 的 Vue 3 版本），无需前端打包。首次打开需要联网。静态网站不依赖这两个库。
 
 编辑器主布局在 `web/editor.html`，入口 `web/editor.js` 负责组装组件、快捷键和初始化。开发服务使用 `@vue/compiler-dom` 编译模板。升级 Vue 时请同步更新模板编译器版本。

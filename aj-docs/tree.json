@@ -928,6 +928,378 @@
       ],
       "siteId": "aj-utils",
       "isSite": true
+    },
+    {
+      "kind": "folder",
+      "id": "aj-mcp",
+      "title": "aj-mcp",
+      "children": [
+        {
+          "kind": "doc",
+          "id": "aj-mcp/overview",
+          "title": "overview.md",
+          "isHidden": false
+        },
+        {
+          "kind": "doc",
+          "id": "aj-mcp/quick-start",
+          "title": "quick-start.md",
+          "isHidden": false
+        },
+        {
+          "kind": "doc",
+          "id": "aj-mcp/introduction",
+          "title": "introduction.md",
+          "isHidden": false
+        },
+        {
+          "kind": "doc",
+          "id": "aj-mcp/version-selection",
+          "title": "version-selection.md",
+          "isHidden": false
+        },
+        {
+          "kind": "folder",
+          "id": "aj-mcp/server",
+          "title": "server",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-mcp/server/start",
+              "title": "start.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/server/tools",
+              "title": "tools.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/server/results",
+              "title": "results.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/server/resources",
+              "title": "resources.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/server/prompts",
+              "title": "prompts.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/server/completion",
+              "title": "completion.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/server/context",
+              "title": "context.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/server/spring",
+              "title": "spring.md",
+              "isHidden": false
+            }
+          ],
+          "titles": {
+            "zh-CN": "2026 服务端",
+            "en": "2026 server"
+          }
+        },
+        {
+          "kind": "folder",
+          "id": "aj-mcp/client",
+          "title": "client",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-mcp/client/connect",
+              "title": "connect.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/client/tools",
+              "title": "tools.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/client/content",
+              "title": "content.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/client/async",
+              "title": "async.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/client/paging",
+              "title": "paging.md",
+              "isHidden": false
+            }
+          ],
+          "titles": {
+            "zh-CN": "2026 客户端",
+            "en": "2026 client"
+          }
+        },
+        {
+          "kind": "folder",
+          "id": "aj-mcp/transport",
+          "title": "transport",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-mcp/transport/stdio",
+              "title": "stdio.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/transport/http",
+              "title": "http.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/transport/auth",
+              "title": "auth.md",
+              "isHidden": false
+            }
+          ],
+          "titles": {
+            "zh-CN": "传输与认证",
+            "en": "Transports and authentication"
+          }
+        },
+        {
+          "kind": "folder",
+          "id": "aj-mcp/advanced",
+          "title": "advanced",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-mcp/advanced/stateless",
+              "title": "stateless.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/advanced/schema",
+              "title": "schema.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/advanced/progress",
+              "title": "progress.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/advanced/subscriptions",
+              "title": "subscriptions.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/advanced/rounds",
+              "title": "rounds.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/advanced/state",
+              "title": "state.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/advanced/extensions",
+              "title": "extensions.md",
+              "isHidden": false
+            }
+          ],
+          "titles": {
+            "zh-CN": "进阶用法",
+            "en": "Advanced usage"
+          }
+        },
+        {
+          "kind": "folder",
+          "id": "aj-mcp/examples",
+          "title": "examples",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-mcp/examples/run",
+              "title": "run.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/examples/order",
+              "title": "order.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/examples/service",
+              "title": "service.md",
+              "isHidden": false
+            }
+          ],
+          "titles": {
+            "zh-CN": "订单示例",
+            "en": "Order example"
+          }
+        },
+        {
+          "kind": "folder",
+          "id": "aj-mcp/reference",
+          "title": "reference",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-mcp/reference/maven",
+              "title": "maven.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/reference/defaults",
+              "title": "defaults.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/reference/errors",
+              "title": "errors.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/reference/architecture",
+              "title": "architecture.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/reference/scope",
+              "title": "scope.md",
+              "isHidden": false
+            }
+          ],
+          "titles": {
+            "zh-CN": "开发参考",
+            "en": "Reference"
+          }
+        },
+        {
+          "kind": "folder",
+          "id": "aj-mcp/legacy",
+          "title": "legacy",
+          "children": [
+            {
+              "kind": "doc",
+              "id": "aj-mcp/legacy/start",
+              "title": "start.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/legacy/client",
+              "title": "client.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/legacy/initialize",
+              "title": "initialize.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/legacy/server",
+              "title": "server.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/legacy/tools",
+              "title": "tools.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/legacy/content",
+              "title": "content.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/legacy/stdio",
+              "title": "stdio.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/legacy/http",
+              "title": "http.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-mcp/legacy/examples",
+              "title": "examples.md",
+              "isHidden": false
+            }
+          ],
+          "titles": {
+            "zh-CN": "旧版 SDK",
+            "en": "Legacy SDK"
+          }
+        },
+        {
+          "kind": "doc",
+          "id": "aj-mcp/migration",
+          "title": "migration.md",
+          "isHidden": false
+        },
+        {
+          "kind": "doc",
+          "id": "aj-mcp/faq",
+          "title": "faq.md",
+          "isHidden": false
+        },
+        {
+          "kind": "doc",
+          "id": "aj-mcp/source",
+          "title": "source.md",
+          "isHidden": false
+        }
+      ],
+      "titles": {
+        "zh-CN": "AJ-MCP",
+        "en": "AJ-MCP"
+      },
+      "siteId": "aj-mcp",
+      "isSite": true
     }
   ]
 }

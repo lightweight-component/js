@@ -12,7 +12,7 @@ export function useLibrary({ doc, options, sites, requestBuild, busy, error, mes
   const affectsCurrent = (kind, path) => kind === 'doc' ? id.value === path : id.value.startsWith(path + '/')
   const labels = {properties:'目录属性',mkdir:'新增子目录', doc:'新增文档', rename:'重命名目录', delete:'删除目录'}
   const docLabels = {properties:'文档属性', rename:'重命名文档', delete:'删除文档'}
-  const collapsed = new Set()
+  const expanded = new Set(['']) // 初始只展开文档库根节点
   const documents = new Map()
   const folders = new Map()
   const properties = ref(null)
@@ -56,7 +56,7 @@ export function useLibrary({ doc, options, sites, requestBuild, busy, error, mes
       } else {
         folders.set(node.id,node)
         if (node.isSite) sites.value.push({id:node.id,siteId:node.siteId,title:node.title})
-        node.expand = !collapsed.has(node.id)
+        node.expand = expanded.has(node.id)
         node.children.forEach(prepare)
       }
     }
@@ -108,7 +108,8 @@ export function useLibrary({ doc, options, sites, requestBuild, busy, error, mes
       }
     }
     dialog.value = null
-    if (kind === 'folder') collapsed.delete(path)
+    if (action === 'doc' || action === 'mkdir') expanded.add(path)
+    else if (kind === 'folder') remapExpanded(path, action === 'rename' ? join(parentOf(path), name) : null)
     const first = await refreshTree()
     if (action === 'doc') {
       await openDoc(key)
@@ -117,8 +118,17 @@ export function useLibrary({ doc, options, sites, requestBuild, busy, error, mes
   }
 
   function toggle(node) {
-    if (node.expand) collapsed.delete(node.id)
-    else collapsed.add(node.id)
+    if (node.expand) expanded.add(node.id)
+    else expanded.delete(node.id)
+  }
+
+  function remapExpanded(oldId, newId) {
+    for (const path of [...expanded]) {
+      if (path === oldId || path.startsWith(oldId + '/')) {
+        expanded.delete(path)
+        if (newId !== null) expanded.add(newId + path.slice(oldId.length))
+      }
+    }
   }
 
   function moveNode(dragging,target) {
@@ -129,18 +139,11 @@ export function useLibrary({ doc, options, sites, requestBuild, busy, error, mes
     if (moving && kind === 'doc' && oldId === id.value && dirty.value) move.draft = source.value
     run(async () => {
       const json = await api('tree', JSON.stringify(move), parent)
-      collapsed.delete(destination)
+      expanded.add(destination)
       if (moving) {
         const newId = join(destination, oldId.split('/').pop())
         if (affectsCurrent(kind, oldId)) id.value = newId + id.value.slice(oldId.length)
-        if (kind === 'folder') {
-          for (const path of [...collapsed]) {
-            if (path === oldId || path.startsWith(oldId + '/')) {
-              collapsed.delete(path)
-              collapsed.add(newId + path.slice(oldId.length))
-            }
-          }
-        }
+        if (kind === 'folder') remapExpanded(oldId, newId)
       }
       await refreshTree(json)
       message.value = moving ? '已移至 ' + (destination || '文档库') : '排序已保存'
