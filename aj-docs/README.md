@@ -2,7 +2,23 @@
 
 单人本地 Markdown 工作台，使用 Node.js 22 及以上版本和 Eleventy 3。
 
-从其他源码项目生成或更新文档时，可直接使用 [AI 文档生成与迁移提示词](AI-DOCS-PROMPT.md)。
+### 让 AI 编写文档
+
+项目内置 [aj-docs 技能](.agents/skills/aj-docs/SKILL.md)。支持项目技能的助手可在 AJ Docs 工作区使用以下指令。
+
+```text
+使用 $aj-docs，参考 ../my-lib 的源码，更新 docs/my-lib 下的中英文快速开始，保留已有目录顺序并构建所属站点。
+```
+
+从其他源码项目调用时，将示例路径换成实际位置。若助手无法自动发现技能，直接指定文件即可。
+
+```text
+请读取 ../aj-docs/.agents/skills/aj-docs/SKILL.md，按其中的规范为当前项目编写文档，保存到 ../aj-docs/docs/my-lib/。
+```
+
+更多场景见 [AI 文档生成与迁移提示词](AI-DOCS-PROMPT.md)。分发源码时请包含隐藏目录 `.agents/skills/aj-docs/`。
+
+### 编辑器
 
 编辑器通过 UNPKG CDN 加载 Vue 3 和 View UI Plus（iView 的 Vue 3 版本），无需前端打包。首次打开需要联网。静态网站不依赖这两个库。
 

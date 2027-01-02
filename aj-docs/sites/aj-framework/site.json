@@ -13,8 +13,8 @@
   "homepage": "",
   "primaryColor": "#1d63c5",
   "navigation": [],
-  "logo": "",
-  "favicon": "",
+  "logo": "assets/logo.png",
+  "favicon": "assets/favicon.ico",
   "theme": "default",
   "watch": true,
   "i18n": {

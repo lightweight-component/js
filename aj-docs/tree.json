@@ -13,7 +13,9 @@
       "kind": "folder",
       "id": "aj-iam",
       "title": "aj-iam",
-      "children": []
+      "children": [],
+      "siteId": "aj-iam",
+      "isSite": true
     },
     {
       "kind": "folder",
@@ -56,20 +58,57 @@
         },
         {
           "kind": "folder",
-          "id": "aj-framework/aj-spring-base",
-          "title": "aj-spring-base",
+          "id": "aj-framework/aj-framework",
+          "title": "aj-framework",
           "children": [
             {
               "kind": "doc",
-              "id": "aj-framework/aj-spring-base/简介",
+              "id": "aj-framework/aj-framework/简介",
               "title": "简介.md",
               "isHidden": false
             },
             {
               "kind": "doc",
-              "id": "aj-framework/aj-spring-base/其他功能模块",
+              "id": "aj-framework/aj-framework/核心业务规划",
+              "title": "核心业务规划.md",
+              "isHidden": false
+            },
+            {
+              "kind": "doc",
+              "id": "aj-framework/aj-framework/其他功能模块",
               "title": "其他功能模块.md",
               "isHidden": false
+            },
+            {
+              "kind": "folder",
+              "id": "aj-framework/aj-framework/MVC",
+              "title": "MVC",
+              "children": [
+                {
+                  "kind": "doc",
+                  "id": "aj-framework/aj-framework/MVC/MVC概述",
+                  "title": "MVC概述.md",
+                  "isHidden": false
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-framework/aj-framework/MVC/TraceId与TraceLogger",
+                  "title": "TraceId与TraceLogger.md",
+                  "isHidden": false
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-framework/aj-framework/MVC/统一返回包装",
+                  "title": "统一返回包装.md",
+                  "isHidden": false
+                },
+                {
+                  "kind": "doc",
+                  "id": "aj-framework/aj-framework/MVC/统一异常处理",
+                  "title": "统一异常处理.md",
+                  "isHidden": false
+                }
+              ]
             }
           ]
         }
